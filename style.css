@@ -1631,6 +1631,30 @@ footer .button {
   outline-offset: 3px;
 }
 
+.additional-info-link {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  margin: 28px 0 16px;
+  padding: 16px 24px;
+  color: #123f3c;
+  background: #8fbcae;
+  border: 1px solid #78a99a;
+  border-radius: 12px;
+  box-shadow: 0 3px 8px rgb(16 71 67 / 12%);
+  font-size: 1.05rem;
+  text-align: center;
+  transition: none;
+}
+
+.additional-info-link:hover {
+  color: #123f3c;
+  background: #86b5a6;
+  box-shadow: 0 3px 8px rgb(16 71 67 / 12%);
+  transform: none;
+}
+
 .notice-article__body ol {
   display: grid;
   gap: 12px;
