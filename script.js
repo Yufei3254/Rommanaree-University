@@ -279,8 +279,7 @@ function initializePageJumpControls() {
 }
 
 const newsReadStorageKeys = {
-    'mala-ritual': 'rommanaree-news-seen-mala-ritual',
-    loykrathong: 'rommanaree-news-seen-loykrathong'
+    'mala-ritual': 'rommanaree-news-seen-mala-ritual'
 };
 
 function hasReadNews(newsId) {
