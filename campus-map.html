@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แผนที่ Romnaree University</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#2fae6a; --green-l:#7bd68a; --grey:#e4e4ee; --pink:#d4506e; --purple:#7175b0;
+  --ink:#2b2d42; --muted:#6b6e86; --paper:#ffffff;
+  --shadow:0 6px 24px rgba(60,64,110,.16);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#fafafd;font-family:'Sarabun',system-ui,sans-serif;color:var(--ink)}
+canvas{display:block;position:fixed;inset:0;touch-action:none}
+#labels,#pins{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels{z-index:2} #pins{z-index:3}
+
+/* ป้ายชื่ออาคาร */
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);text-align:center;font-weight:500;font-size:12px;line-height:1.15;
+  color:#0f4a2a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff;white-space:normal;transition:opacity .2s}
+.lbl.dim{opacity:0}
+.lbl.search-dim,.pin.search-dim{opacity:.18}
+.lbl.search-match{color:#0e3d3b;font-size:13px;font-weight:700;z-index:4}
+.pin.search-match{opacity:1;filter:drop-shadow(0 3px 4px rgba(14,61,59,.55)) brightness(1.12);z-index:5}
+.lbl.road{color:var(--muted);font-weight:400;font-style:italic;white-space:nowrap}
+.lbl.road.v{writing-mode:vertical-rl}
+
+/* หมุดโรงอาหาร / ที่จอดรถ (2D ลอยเหนือแผนที่) */
+.pin{position:absolute;left:0;top:0;width:30px;height:40px;pointer-events:auto;cursor:pointer;
+  transform:translate(-50%,-100%);transition:opacity .2s,filter .2s;filter:drop-shadow(0 3px 3px rgba(40,40,80,.3))}
+.pin svg{width:100%;height:100%;display:block}
+.pin.food svg path{fill:var(--pink)} .pin.park svg path{fill:var(--purple)}
+.pin span{position:absolute;left:0;right:0;top:5px;text-align:center;font-size:13px;font-weight:700;color:#fff;line-height:18px}
+.pin.occluded{opacity:.4}
+.pin:hover,.pin.sel{filter:drop-shadow(0 3px 3px rgba(40,40,80,.3)) brightness(1.1);z-index:5}
+.pin.sel{animation:bob .9s ease-in-out infinite alternate}
+@keyframes bob{to{margin-top:-6px}}
+.hide{display:none!important}
+
+/* ค้นหา */
+#search{position:fixed;top:16px;left:16px;z-index:20}
+#search .box{display:flex;align-items:center;height:48px;width:48px;border-radius:24px;background:var(--paper);
+  box-shadow:var(--shadow);overflow:hidden;transition:width .28s cubic-bezier(.3,.8,.3,1)}
+#search:hover .box,#search:focus-within .box{width:min(320px,calc(100vw - 32px))}
+#search .ic{width:48px;height:48px;flex:none;display:grid;place-items:center;color:var(--green);cursor:pointer}
+#search input{border:0;outline:0;flex:1;min-width:0;font:inherit;font-size:15px;background:transparent;color:var(--ink);padding-right:14px}
+#results{margin-top:8px;background:var(--paper);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;display:none;max-width:calc(100vw - 32px);width:320px}
+#search:hover #results.has,#search:focus-within #results.has{display:block}
+#results button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:10px 14px;font:inherit;cursor:pointer;color:var(--ink)}
+#results button:hover,#results button.act{background:#f0f6f2}
+#results i{width:10px;height:10px;border-radius:50%;flex:none}
+#results small{color:var(--muted);margin-left:auto;font-size:12px}
+
+/* ชั้นข้อมูล */
+#layers{position:fixed;left:16px;bottom:16px;z-index:10;background:var(--paper);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;font-size:14px;min-width:210px}
+#layers label{display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer;user-select:none}
+#layers input{accent-color:var(--green);width:16px;height:16px;margin:0}
+#layers .dot{width:12px;height:12px;border-radius:50%}
+#layers .row{display:flex;gap:8px;margin-top:8px}
+#layers button{flex:1;border:1.5px solid var(--grey);background:#fff;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+#layers button:hover{border-color:var(--green);color:var(--green)}
+#layers .layers-toggle{display:flex;flex:none;align-items:center;justify-content:space-between;width:100%;padding:0 0 8px;border:0;border-bottom:1px solid var(--grey);border-radius:0;background:transparent;font-size:14px;font-weight:700;text-align:left}
+#layers .layers-toggle:hover{border-color:var(--green)}
+#layers .layers-toggle span{transition:transform .2s ease}
+#layers .layers-toggle[aria-expanded="true"] span{transform:rotate(180deg)}
+#layers .layers-content[hidden]{display:none!important}
+#layers.collapsed{min-width:136px;padding:10px 12px}
+
+/* กล่องข้อมูล */
+#panel{position:fixed;right:16px;top:16px;bottom:16px;width:min(340px,calc(100vw - 32px));z-index:15;background:var(--paper);border-radius:16px;box-shadow:var(--shadow);
+  padding:22px 22px 18px;overflow:auto;transform:translateX(calc(100% + 24px));transition:transform .35s cubic-bezier(.3,.8,.3,1)}
+#panel.open{transform:none}
+#panel .x{position:absolute;right:12px;top:10px;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:var(--muted)}
+#panel .chip{display:inline-block;font-size:12px;font-weight:500;color:#fff;padding:2px 10px;border-radius:12px;background:var(--green)}
+#panel h2{margin:10px 0 0;font-size:24px;line-height:1.2}
+#panel .en{color:var(--muted);margin-top:2px}
+#panel dl{margin:18px 0 0;display:grid;grid-template-columns:84px 1fr;gap:8px 10px;font-size:14px}
+#panel dt{color:var(--muted)} #panel dd{margin:0}
+#panel .pic{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin:6px 0 14px;display:block}
+#panel p{font-size:14.5px;line-height:1.6;margin:16px 0 0}
+#panel .empty{color:#a3a6bb}
+#panel .sub{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:6px}
+#panel .sub li{display:flex;align-items:center;gap:10px;background:#f6f6fa;border-radius:10px;padding:6px 12px;font-size:14px}
+#panel .sub b{font-size:22px;line-height:1;width:20px;text-align:center}
+#panel .sub small{margin-left:auto;color:var(--muted)}
+#panel .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+#panel .tags span{font-size:12px;background:var(--grey);border-radius:10px;padding:2px 9px}
+#panel .hint{margin-top:22px;padding-top:12px;border-top:1px dashed var(--grey);font-size:12px;color:#a3a6bb}
+
+#tip{position:fixed;z-index:30;pointer-events:none;background:rgba(43,45,66,.94);color:#fff;border-radius:10px;padding:8px 12px;max-width:260px;font-size:13px;line-height:1.4;opacity:0;transition:opacity .12s}
+#tip b{font-size:14px;display:block} #tip span{opacity:.75}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#fafafd;z-index:50;color:var(--muted);transition:opacity .5s}
+#loading.done{opacity:0;pointer-events:none}
+@media (max-width:640px){
+  #panel{top:auto;height:46vh;right:8px;left:8px;width:auto;transform:translateY(calc(100% + 24px))}
+  #layers{top:auto;bottom:12px;left:12px;min-width:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="loading">กำลังโหลดแผนที่…</div>
+<div id="labels"></div>
+<div id="pins"></div>
+
+<div id="search">
+  <div class="box">
+    <label class="ic" for="q" aria-label="ค้นหา">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+    </label>
+    <input id="q" type="search" placeholder="ค้นหาอาคาร คณะ โรงอาหาร…" autocomplete="off">
+  </div>
+  <div id="results"></div>
+</div>
+
+<div id="layers">
+  <button class="layers-toggle" id="layersToggle" type="button" aria-expanded="true" aria-controls="layerOptions">
+    ชั้นข้อมูล <span aria-hidden="true">⌄</span>
+  </button>
+  <div class="layers-content" id="layerOptions">
+    <label><input type="checkbox" id="tLabels" checked><span>ชื่ออาคาร</span></label>
+    <label><input type="checkbox" id="tFood" checked><span class="dot" style="background:var(--pink)"></span><span>โรงอาหาร / ห้องน้ำ</span></label>
+    <label><input type="checkbox" id="tPark" checked><span class="dot" style="background:var(--purple)"></span><span>สถานที่จอดรถ</span></label>
+    <div class="row"><button id="bTop">มุมบน</button><button id="bHome">รีเซ็ต</button></div>
+  </div>
+</div>
+
+<aside id="panel" aria-live="polite"></aside>
+<div id="tip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* ============================================================
+   1) ข้อมูลที่ต้องแก้เอง  — ใส่ข้อมูลตึกตรงนี้ได้เลย
+   key = id ของตึก (ดูตำแหน่ง/ขนาดได้ใน LAYOUT ด้านล่าง)
+   ฟิลด์: name ชื่อไทย, en ชื่ออังกฤษ, type ประเภท, floors ชั้น,
+          hours เวลาเปิด-ปิด, contact ติดต่อ, desc คำอธิบาย, tags คำค้นหา,
+          sub รายการอาคารย่อย (ใช้กับหอพัก), rooms จำนวนห้อง,
+          img รูปที่จะโชว์ในแผงข้อมูล (เช่น 'images/xxx.jpg'),
+          theme โทนสีตึก: classic | heritage | wood | health | admin | dorm | hall | pavilion | food | sport | garden (ไม่ใส่ = เขียวตามค่าเริ่มต้น)
+   ============================================================ */
+const INFO = {
+  b01:{name:'หอพักนิสิต', en:'Student Dormitory', type:'หอพัก', floors:'', hours:'', contact:'', rooms:'', desc:'หอพักนิสิตตั้งอยู่ลึกเข้าไปจากถนนสายหลักของมหาวิทยาลัย เป็นกลุ่มอาคารสูงหลายชั้นตั้งเรียงกันอย่างเป็นระเบียบ แต่ละอาคารมีระเบียงที่ยื่นออกมาทอดยาวไปตามแนวห้องพัก บริเวณชั้นล่างมีร้านค้าขนาดเล็ก เครื่องซักผ้าหยอดเหรียญตั้งอยู่ใกล้ทางเข้า ขณะที่ลานจอดรถด้านข้างมักแน่นขนัดไปด้วยรถจักรยานยนต์ของนิสิต', tags:['หอ','ที่พัก','dorm'], theme:'dorm',
+    // กลุ่มอาคารหอพัก: เพิ่ม/ลบแถวได้เลย แผนที่จะวาดตึกตามจำนวนแถว (floors = จำนวนชั้น ใช้กำหนดความสูงตึก, rooms = จำนวนห้อง)
+    sub:[
+      {name:'อาคาร 1', floors:8, rooms:''},
+      {name:'อาคาร 2', floors:8, rooms:''},
+      {name:'อาคาร 3', floors:10, rooms:''},
+      {name:'อาคาร 4', floors:10, rooms:''},
+      {name:'อาคาร 5', floors:8, rooms:''},
+    ]},
+  // name:'' = ไม่แสดงชื่อบนแผนที่ (ใส่ชื่อเมื่อไหร่ ป้ายจะขึ้นเอง)
+  b02:{name:'อาคารมาลากุล', en:'Malakul Building', type:'อาคารกิจการนักศึกษา', floors:'', hours:'', contact:'', desc:'ศูนย์กลางด้านกิจการนักศึกษาและงานบริหารวิชาการ ชั้นล่างของตึกมีบริการโต๊ะสนุกเกอร์และคาเฟ่ขนาดเล็กสำหรับนักศึกษา', tags:['มาลากุล','สนุกเกอร์','คาเฟ่','กิจการนักศึกษา','บริหารวิชาการ'], theme:'admin'},
+  b03:{name:'คณะวิศวกรรมศาสตร์', en:'Faculty of Engineering', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','วิศวะ','คณะวิศวะ','วิศวกรรม','วิศวกรรมศาสตร์','วิศวกร','engineering','engineer']},
+  b04:{name:'สนามกีฬาในร่ม', en:'Indoor Stadium', type:'กีฬา', floors:'', hours:'', contact:'', desc:'', tags:['ยิม']},
+  b05:{name:'สนามกีฬานารีนาศ', en:'Narinat Outdoor Stadium', type:'สนามกีฬากลางแจ้ง', floors:'', hours:'', contact:'', desc:'สนามฟุตบอลมาตรฐาน 1 สนาม พร้อมลู่วิ่ง 400 เมตร และอัฒจันทร์ความจุประมาณ 3,000 ที่นั่ง ใช้สำหรับออกกำลังกาย เล่นกีฬา จัดการแข่งขัน และจัดกิจกรรมต่าง ๆ ของทั้งนักศึกษา บุคลากร และบุคคลทั่วไป', tags:['สนามกีฬา','ฟุตบอล','ลู่วิ่ง','สนามกลางแจ้ง'], theme:'sport'},
+  b06:{name:'นิเทศศาสตร์', en:'Communication Arts', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','นิเทศ','นิเทศศาสตร์','สื่อสารมวลชน','สื่อ','ประชาสัมพันธ์','communication arts']},
+  b07:{name:'ครุศาสตร์', en:'Education', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','ครุ','ครู','การศึกษา','ศึกษาศาสตร์','education','teacher']},
+  b08:{name:'เรือนสหะนฤมิตร', en:'Sahanarumit Thai House', type:'ศาลาไม้ (เรือนไทย)', hours:'', contact:'', desc:'ศาลาไม้เก่าแก่ที่ตั้งอยู่บริเวณตึกครุศาสตร์ ตัวเรือนยกพื้นสูง หลังคาทรงไทยซ้อนกันเป็นชั้น มีเสาไม้ขนาดใหญ่รองรับชายคาโดยรอบ เดิมทีสร้างขึ้นเพื่อใช้เป็นสถานที่พักผ่อนหย่อนใจและพบปะสังสรรค์ของเหล่านักศึกษา', tags:['เรือนสหะ','เรือนไม้','ศาลา','เรือนไทย','ครุศาสตร์'], theme:'wood'},
+  b09:{name:'ทันตแพทยศาสตร์', en:'Dentistry', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','ทันตะ','ทันตแพทย์','ทันตกรรม','ฟัน','dentistry'], theme:'health'},
+  b10:{name:'คณะจิตวิทยา', en:'Faculty of Psychology', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','จิตวิทยา','จิตวิทย์','นักจิตวิทยา','psychology']},
+  b11:{name:'สวนร่มนารี 60 ปี', en:'Romnaree 60th Anniversary Garden', type:'พื้นที่สีเขียว', floors:'', hours:'', contact:'', desc:'พื้นที่สีเขียวผืนใหญ่ บริเวณโดยรอบปกคลุมด้วยแนวพฤกษชาติสีเขียวชอุ่ม บ้างก็มีลำต้นหนาใหญ่และรากแผ่พ้นผิวดิน กิ่งก้านที่โน้มเข้าหากันช่วยบดบังแสงแดดจนทางเดินใต้ร่มไม้เย็นกว่าบาทวิถีบริเวณอื่นอยู่หลายองศา มีม้านั่งไม้สีน้ำตาลที่สึกกร่อนไปตามกาลเวลากระจายอยู่ตามจุดต่าง ๆ บางตัวตั้งอยู่ใต้ต้นไม้ใหญ่ บางตัวหันหน้าเข้าหาสนามหญ้าเขียวขจี ณ จุดกึ่งกลางมีอนุสาวรีย์เจ้าฟ้ารัตนนารี ผู้ก่อตั้งมหาวิทยาลัยร่มนารี', tags:['สวน','สวน 60 ปี','อนุสาวรีย์','เจ้าฟ้ารัตนนารี'], theme:'garden'},
+  b12:{name:'ศาลาสามปราชญ์', en:'Three Sages Pavilion', type:'ศาลา (ศาลา 1)', hours:'', contact:'', desc:'ที่ตั้งอนุสาวรีย์ 3 บุคคลสำคัญ ผู้กอบกู้และปกป้องมหาวิทยาลัยร่มนารี ซึ่งมีบทบาทสำคัญในปัจจุบัน ใกล้ ๆ กันเป็นที่ตั้งของศาลากลางน้ำและหอเทวลัย', tags:['ศาลา 1','ศาลา1','อนุสาวรีย์','หอเทวลัย','ศาลากลางน้ำ'], theme:'pavilion'},
+  b13:{name:'โบราณคดี', en:'Archaeology', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','โบราณ','โบราณคดี','นักโบราณคดี','โบราณสถาน','archaeology']},
+  b14:{name:'มัณฑนศิลป์', en:'Decorative Arts', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','มัณฑนศิลป์','มัณฑศิลป์','ตกแต่ง','ตกแต่งภายใน','ออกแบบภายใน','interior design','decorative arts']},
+  b15:{name:'หอสมุด', en:'Library', type:'หอสมุด', floors:'', hours:'', contact:'', desc:'', tags:['ห้องสมุด','library'], theme:'admin'},
+  b16:{name:'เภสัชศาสตร์', en:'Pharmacy', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','เภสัช','เภสัชกร','เภสัชกรรม','ยา','pharmacy'], theme:'health'},
+  b17:{name:'สัตวแพทยศาสตร์', en:'Veterinary Science', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','สัตวแพทย์','หมอสัตว์','รักษาสัตว์','สัตว์','veterinary'], theme:'health'},
+  b18:{name:'แพทยศาสตร์', en:'Medicine', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','แพทย์','หมอ','รักษาโรค','medicine','medical'], theme:'health'},
+  b19:{name:'บัญชี', en:'Accountancy', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','การบัญชี','นักบัญชี','บัญชีการเงิน','accounting','accountancy']},
+  b20:{name:'เศรษฐศาสตร์', en:'Economics', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','เศรษฐกิจ','เศรษฐศาสตร์การเงิน','เศรษฐกิจการเมือง','economics']},
+  b21:{name:'หอประชุมสัจจาภิบาล', en:'Sajjapiban Hall', type:'อาคารเก่าแก่ / ศาลจำลอง', floors:'', hours:'', contact:'', desc:'หนึ่งในอาคารเก่าแก่ของมหาวิทยาลัยที่มีประวัติความเป็นมายาวนานกว่าอาคารอื่น ๆ ในบริเวณเดียวกัน เดิมทีอาคารหลังนี้เคยเป็นศาลสำหรับพิจารณาและตัดสินคดีความ ก่อนจะได้รับการปรับปรุงให้กลายเป็นอาคารสำหรับการฝึกพิจารณาคดีจำลองของคณะนิติศาสตร์ ห้องพิจารณาคดีเดิมยังได้รับการเก็บรักษาไว้เป็นอย่างดี ภายในมีแท่นบัลลังก์ผู้พิพากษา โต๊ะสำหรับฝ่ายโจทก์และจำเลย ตลอดจนม้านั่งสำหรับผู้เข้าร่วมสังเกตการณ์', tags:['สัจจาภิบาล','ศาล','ศาลจำลอง','พิจารณาคดี','นิติศาสตร์','หอประชุม'], theme:'heritage'},
+  b22:{name:'หอประชุม', en:'Auditorium', type:'หอประชุม', floors:'', hours:'', contact:'', desc:'อาคารสีขาวสูงตระหง่าน ตั้งโดดเด่นอยู่ริมถนนสายหลักของมหาวิทยาลัย ประตูทางเข้าบานสูงทอดตัวอยู่หลังบันไดหลายขั้น ขนาบข้างด้วยแนวเสาสูงใหญ่หลายต้นตั้งเรียงรายรองรับชายคาของอาคาร ภายในกว้างขวางกว่าที่เห็นจากด้านนอก เก้าอี้จำนวนมากเรียงเป็นแถวหันหน้าไปยังเวทีใหญ่ด้านหน้า มีม่านผืนหนาสีเขียวสัมฤทธิ์แขวนอยู่หลังแท่นกล่าวรายงาน', tags:['หอประชุมใหญ่'], theme:'hall'},
+  b23:{name:'นิติศาสตร์', en:'Law', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','นิติ','กฎหมาย','ทนาย','นิติกร','law','lawyer']},
+  b24:{name:'อักษรศาสตร์', en:'Arts', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','อักษร','ภาษา','วรรณคดี','มนุษยศาสตร์','arts','humanities']},
+  b25:{name:'รัฐศาสตร์', en:'Political Science', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','การเมือง','การปกครอง','รัฐ','politics']},
+  b26:{name:'ศิลปกรรมศาสตร์', en:'Fine Arts', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','ศิลปกรรม','ศิลปะ','วิจิตรศิลป์','ศิลปิน','สินกำ','fine arts']},
+  b27:{name:'', en:'', type:'อาคาร', floors:'', hours:'', contact:'', desc:'', tags:[]},
+  b28:{name:'โรงอาหาร / โรงจอดรถ', en:'Canteen & Parking', type:'โรงอาหาร', floors:'', hours:'', contact:'', desc:'', tags:['กินข้าว'], theme:'food'},
+  b29:{name:'สถาปัตยกรรมศาสตร์', en:'Architecture', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','สถาปัตย์','ออกแบบบ้าน','ออกแบบอาคาร','architecture','architect']},
+  b30:{name:'อาคารโหมโรง', en:'Homrong Hall', type:'อาคารซ้อมดนตรีและการแสดง', floors:'', hours:'', contact:'', theme:'classic', desc:'ภายในกว้างขวางโอ่อ่า พื้นไม้ขัดมันสะท้อนแสงไฟพร่างพราวจากเพดานสูงโปร่งเหนือศีรษะ สิ่งที่สะดุดตาที่สุดคือเวทีขนาดใหญ่ที่ตั้งอยู่สุดปลายห้องโถง และผ้าม่านผืนใหญ่สีเขียวสัมฤทธิ์ฉลุลายลูกไม้ที่ทอดตัวลงมาจากด้านบน เก้าอี้สำหรับผู้ชมจัดเรียงลดหลั่นเป็นแถวหันหน้าเข้าหาเวทีคล้ายโรงละคร อาคารโหมโรงมักถูกใช้เป็นสถานที่ฝึกซ้อมร่วมกันของนักศึกษาคณะดุริยางคศาสตร์และสาขานาฏศิลป์', tags:['โหมโรง','เวที','โรงละคร','ดนตรี','นาฏศิลป์','ดุริยางค์']},
+  b31:{name:'ดุริยางคศาสตร์', en:'Music', type:'คณะ', floors:'', hours:'', contact:'', desc:'', tags:['คณะ','ตึกคณะ','faculty','faculty building','ดนตรี','ดุริยางค์','ดนตรีศาสตร์','นักดนตรี','music']},
+};
+
+/* หมุด: อยากแก้ชื่อ/คำอธิบายหมุดไหน ใส่ที่นี่ (ไม่ใส่ก็ได้ ใช้ค่าเริ่มต้น) */
+const PIN_INFO = {
+  // p01:{name:'โรงอาหารหอพัก', desc:'เปิด 7:00–18:00', hours:'7:00–18:00'},
+};
+
+/* ชื่อถนน [ข้อความ, x, y, แนว v=แนวตั้ง h=แนวนอน] */
+const ROADS = [
+  ['ถนน…', 661, 900, 'v'],
+  ['ถนน…', 1855, 850, 'v'],
+  ['ถนน…', 1230, 1404, 'h'],
+];
+
+/* ============================================================
+   2) ผังแผนที่ (พิกัดพิกเซลจากภาพต้นฉบับ)
+   [id, x1, y1, x2, y2, โทนสี l=เขียวอ่อน d=เขียวเข้ม, ความสูง, รูปหลังคา]
+   รูปหลังคา: flat | pyramid | field | garden
+   ============================================================ */
+const LAYOUT = [
+  ['b01',120,132,532,287,'l',0.12,'dorm'],
+  ['b02',122,324,535,479,'l',1.5,'flat'],
+  ['b03',129,500,342,763,'d',3.2,'flat'],
+  ['b04',378,506,543,763,'l',2.0,'flat'],
+  ['b05',130,781,517,1014,'l',0.15,'field'],
+  ['b06',137,1027,319,1143,'d',2.4,'flat'],
+  ['b07',135,1163,347,1342,'d',3.0,'flat'],
+  ['b08',367,1050,520,1339,'l',0.7,'thai'],
+  ['b09',1438,236,1621,307,'d',2.2,'flat'],
+  ['b10',1637,248,1735,349,'d',2.6,'flat'],
+  ['b11',730,444,961,755,'l',0.15,'garden'],
+  ['b12',986,424,1291,556,'l',0.15,'sages'],
+  ['b13',981,578,1300,655,'d',2.2,'flat'],
+  ['b14',978,668,1300,758,'d',2.6,'flat'],
+  ['b15',1314,430,1534,758,'l',1.8,'flat'],
+  ['b16',1589,425,1660,569,'d',2.8,'flat'],
+  ['b17',1677,426,1749,570,'d',2.8,'flat'],
+  ['b18',1548,584,1754,760,'d',3.6,'flat'],
+  ['b19',724,797,847,1158,'d',3.0,'flat'],
+  ['b20',858,795,990,1158,'d',3.4,'flat'],
+  ['b21',1011,792,1362,908,'l',1.4,'flat'],
+  ['b22',1381,794,1733,910,'l',1.8,'flat'],
+  ['b23',1017,945,1339,1162,'d',3.2,'flat'],
+  ['b24',1360,949,1542,1161,'d',2.8,'flat'],
+  ['b25',1562,945,1742,1165,'d',3.4,'flat'],
+  ['b26',722,1183,1134,1361,'d',3.0,'flat'],
+  ['b27',1169,1192,1428,1355,'l',1.2,'flat'],
+  ['b28',1451,1192,1753,1350,'l',1.5,'flat'],
+  ['b29',685,1465,860,1834,'d',3.2,'flat'],
+  ['b30',912,1468,1324,1830,'l',1.6,'flat'],
+  ['b31',1353,1473,1670,1823,'d',3.4,'flat'],
+];
+
+/* พื้นเทา (ฟุตบาทยกขึ้น) [x1,y1,x2,y2] */
+const SLABS = [
+  [74,92,617,1382],
+  [1175,109,1776,364],
+  [706,398,1781,1385],
+  [647,1422,1733,1877],
+];
+
+/* หมุด [id, ชนิด food|park, x, y] */
+const PINS = [
+  ['p01','food',464,322], ['p02','food',930,789], ['p03','food',1734,860],
+  ['p04','food',1736,1194], ['p05','food',1508,1470],
+  ['p06','park',1531,322], ['p07','park',1700,944], ['p08','park',1676,1200],
+  ['p09','park',991,1354], ['p10','park',134,1301],
+];
+
+/* ============================================================
+   3) โค้ดแผนที่ (ไม่ต้องแก้)
+   ============================================================ */
+if(!window.THREE){document.getElementById('loading').textContent='โหลด three.js ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';throw new Error('three.js missing');}
+
+const S = 0.02, CX = 950, CY = 985;               // 1px = 0.02 หน่วย
+const X = px => (px-CX)*S, Z = py => (py-CY)*S;
+const SLAB_H = 0.2;
+const COL = {light:0x7bd68a, lightTop:0x95e1a1, dark:0x2fae6a, darkTop:0x42c47e, grey:0xe4e4ee, edge:0x1c6b40};
+
+const PAL = {
+  dark:    {body:0x44c566, top:0x73df6e},      // เขียวธีมเว็บ #73df6e
+  classic: {body:0x7bd68a, top:0x98e3a4},      // เขียวเดิม (ใช้กับตึกที่มีคำบรรยายแล้ว ไม่เปลี่ยนสี)
+  light:   {body:0x9be8a0, top:0xbaf2b5},
+  facultyDark: {body:0x165d5a, top:0x8bd1b1},
+  facultyLight: {body:0x62a897, top:0xbce7d7},
+  health:  {body:0x1f9d8a, top:0x55c7b4},
+  admin:   {body:0xdcb35a, top:0xefd08e, roof:0xc99a3f},
+  dorm:    {body:0xf0b872, top:0xf7d39d},
+  hall:    {body:0xf1f4ee, top:0xffffff},
+  pavilion:{body:0xe9d9b0, top:0xf6ebcc, roof:0xc9663a},
+  food:    {body:0xf2967c, top:0xf8b9a4},
+  sport:   {body:0xb9e6c0, top:0xcdeed3},
+  garden:  {body:0x9be0a6, top:0xb4ecbd},
+  wood:    {body:0xb98a5a, top:0xd0a574},
+  heritage:{body:0xe3d3b4, top:0xf0e4cb},
+};
+function paintGrad(geo, hex, h){            // ไล่เฉดตึก: ล่างเข้ม → บนสว่าง
+  const base=new THREE.Color(hex), low=base.clone().multiplyScalar(.78), pos=geo.attributes.position, cols=[];
+  for(let i=0;i<pos.count;i++){ const t=Math.min(1,Math.max(0,(pos.getY(i)+h/2)/h)); const c=low.clone().lerp(base,t); cols.push(c.r,c.g,c.b); }
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+}
+const $ = id => document.getElementById(id);
+const dn = i => i.name || 'ยังไม่ระบุชื่อ';
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* --- scene --- */
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xfafafd);
+const camera = new THREE.PerspectiveCamera(28, innerWidth/innerHeight, 0.5, 600);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.screenSpacePanning = false;
+controls.minDistance = 8; controls.maxDistance = 240;
+controls.maxPolarAngle = 1.3;
+
+scene.add(new THREE.HemisphereLight(0xfffdf6, 0xcfd6e8, .9));
+const sun = new THREE.DirectionalLight(0xffffff, .75);
+sun.position.set(-22,45,26);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:120});
+sun.shadow.bias = -0.0006;
+scene.add(sun);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600,600), new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+
+function addEdges(mesh, opacity=.35, color=COL.edge){
+  const l = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({color,transparent:true,opacity}));
+  mesh.add(l); return l;
+}
+
+/* --- พื้นเทายกสูง --- */
+SLABS.forEach(([x1,y1,x2,y2])=>{
+  const w=(x2-x1)*S, d=(y2-y1)*S;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,SLAB_H,d), new THREE.MeshStandardMaterial({color:COL.grey,flatShading:true,roughness:.95}));
+  m.position.set(X((x1+x2)/2), SLAB_H/2, Z((y1+y2)/2));
+  m.receiveShadow = true; addEdges(m,.18,0x8a8cab); scene.add(m);
+});
+
+/* --- เส้นประกลางถนน --- */
+function dashes(x1,y1,x2,y2){
+  const vertical = x1===x2, len = (vertical? y2-y1 : x2-x1)*S, step=1.7;
+  const mat = new THREE.MeshBasicMaterial({color:0xdcdce8});
+  for(let t=0.6;t<len-0.6;t+=step){
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(vertical?0.12:0.9, vertical?0.9:0.12), mat);
+    m.rotation.x=-Math.PI/2;
+    m.position.set(vertical?X(x1):X(x1)+t, 0.012, vertical?Z(y1)+t:Z(y1));
+    scene.add(m);
+  }
+}
+dashes(661,92,661,1382); dashes(1855,398,1855,1385); dashes(660,1403,1740,1403);
+
+/* --- ตึก --- */
+const ENT = {};              // ทุกอย่างที่คลิกได้ (ตึก + หมุด)
+const pickGroups = [];
+const labelsEl = $('labels'), pinsEl = $('pins');
+
+
+/* สนามกีฬากลางแจ้ง: ลู่วิ่งวงรี สนามหญ้า อัฒจันทร์หลังคาโค้งสองฝั่ง เสาไฟ */
+function buildStadium(g,w,d,h){
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.85},o||{}));
+  const oval=(L,r)=>{const s=new THREE.Shape();s.moveTo(-L,-r);s.lineTo(L,-r);s.absarc(L,0,r,-Math.PI/2,Math.PI/2,false);s.lineTo(-L,r);s.absarc(-L,0,r,Math.PI/2,Math.PI*1.5,false);return s;};
+  const slab=(shape,dep,col,y,z0)=>{const geo=new THREE.ExtrudeGeometry(shape,{depth:dep,bevelEnabled:false,curveSegments:10});geo.rotateX(-Math.PI/2);
+    const m=new THREE.Mesh(geo,M(col));m.position.set(0,y,z0);m.receiveShadow=true;g.add(m);return m;};
+  const cz=.1;                                   // จุดกลางสนาม (เลื่อนไปทางใต้นิดนึงให้อัฒจันทร์เหนือใหญ่กว่า)
+  slab(oval(2.1,1.4),.04,0xd9694a,h,cz);         // ลู่วิ่ง
+  slab(oval(2.1,.9),.07,0x4fbf6a,h,cz);          // สนามหญ้า
+  // เส้นสนาม
+  const lm=new THREE.LineBasicMaterial({color:0xffffff}), ly=h+.085;
+  const L=(pts)=>g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(([x,z])=>new THREE.Vector3(x,ly,z+cz))),lm));
+  L([[-2.85,-.7],[2.85,-.7],[2.85,.7],[-2.85,.7],[-2.85,-.7]]);
+  L([[0,-.7],[0,.7]]);
+  L([[-2.85,-.35],[-2.35,-.35],[-2.35,.35],[-2.85,.35]]); L([[2.85,-.35],[2.35,-.35],[2.35,.35],[2.85,.35]]);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.28,.31,12),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2; ring.position.set(0,ly,cz); g.add(ring);
+  [-1,1].forEach(sx=>{const goal=new THREE.Mesh(new THREE.BoxGeometry(.05,.16,.38),M(0xffffff)); goal.position.set(sx*2.9,h+.15,cz); goal.castShadow=true; g.add(goal);});
+
+  // อัฒจันทร์ + หลังคาโค้งสีส้ม
+  const stand=(frontZ,depth,len,flip)=>{
+    const st=new THREE.Group(); st.position.set(0,h,frontZ); if(flip) st.rotation.y=Math.PI; g.add(st);
+    for(let i=0;i<3;i++){
+      const hh=.26*(i+1), tier=new THREE.Mesh(new THREE.BoxGeometry(len,hh,depth/3),M(i%2?0xb7aee0:0x8b7fc4));
+      tier.position.set(0,hh/2,-(i+.5)*depth/3); tier.castShadow=tier.receiveShadow=true; st.add(tier);
+    }
+    const D=depth+.25, rs=new THREE.Shape();
+    rs.moveTo(.2,1.3); rs.quadraticCurveTo(-D*.45,2.0,-D,1.6); rs.lineTo(-D,1.48); rs.quadraticCurveTo(-D*.45,1.85,.2,1.15); rs.closePath();
+    const rg=new THREE.ExtrudeGeometry(rs,{depth:len,bevelEnabled:false,curveSegments:4}); rg.translate(0,0,-len/2); rg.rotateY(-Math.PI/2);
+    const roof=new THREE.Mesh(rg,M(0xe8a050)); roof.castShadow=true; st.add(roof);
+    for(let k=-1;k<=1;k++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.5,5),M(0xcfcfdc)); c.position.set(k*len*.42,.75,-depth+.05); st.add(c);}
+  };
+  stand(-1.3,.9,5.6,false);
+  stand(1.5,.8,4.4,true);
+
+  // เสาไฟสนาม
+  [[-3.6,-2.1],[3.6,-2.1],[-3.6,2.1],[3.6,2.1]].forEach(([x,z])=>{
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,3,5),M(0xd5d5e2)); pole.position.set(x,h+1.5,z); pole.castShadow=true; g.add(pole);
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(.34,.12,.2),M(0xfff3c4,{emissive:0xffe9a0,emissiveIntensity:.5})); lamp.position.set(x,h+3.05,z); g.add(lamp);
+  });
+}
+
+/* หอพักนิสิต: กลุ่มตึกสูงเรียงเป็นระเบียบ */
+function buildDorm(g,w,d,h,sub,mats){
+  const n=Math.max(sub.length,1), gap=.42, bw=(w-.7-(n-1)*gap)/n, bd=Math.min(d*.72,bw*1.55);
+  const bal=new THREE.MeshStandardMaterial({color:0xd8c39a,flatShading:true,roughness:.9});
+  const roofM=new THREE.MeshStandardMaterial({color:0xc4ad82,flatShading:true,roughness:.9});
+  let maxH=0;
+  sub.forEach((b,k)=>{
+    const fl=Math.max(2,+b.floors||6), bh=.26*fl+.2; maxH=Math.max(maxH,bh);
+    const cx=-w/2+.35+bw/2+k*(bw+gap), cz=-.1;
+    const geo=new THREE.BoxGeometry(bw,bh,bd); paintGrad(geo,0xf6e7c8,bh);
+    const m=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,flatShading:true,roughness:.85}); mats.push(m);
+    const body=new THREE.Mesh(geo,m); body.position.set(cx,h+bh/2,cz); body.castShadow=body.receiveShadow=true; addEdges(body,.22,0x8a6b3a); g.add(body);
+    for(let f=1;f<fl;f++){                      // ระเบียงยื่นออกมาทุกชั้น
+      const bk=new THREE.Mesh(new THREE.BoxGeometry(bw*1.02,.035,.12),bal); bk.position.set(cx,h+.2+f*.26,cz+bd/2+.05); bk.castShadow=true; g.add(bk);
+    }
+    const rf=new THREE.Mesh(new THREE.BoxGeometry(bw*1.05,.1,bd*1.05),roofM); rf.position.set(cx,h+bh+.05,cz); rf.castShadow=true; g.add(rf);
+    const tank=new THREE.Mesh(new THREE.BoxGeometry(bw*.26,.3,bd*.2),bal); tank.position.set(cx+bw*.22,h+bh+.25,cz-bd*.22); tank.castShadow=true; g.add(tank);
+  });
+  return h+maxH+.2;
+}
+
+/* ศาลาสามปราชญ์: ศาลากลาง + อนุสาวรีย์ 3 องค์ / ศาลากลางน้ำ (ซ้าย) / หอเทวลัย (ขวา) */
+function buildSages(g,w,d,h){
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.85},o||{}));
+  const stone=M(0xd9d4c4), wood=M(0x8a5a34), bronze=M(0xa9803f,{metalness:.3,roughness:.6}), tile=M(0xc9663a), gold=M(0xe0b84a);
+  const add=(geo,mat,x,y,z,sh=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;g.add(m);return m;};
+  const pyr=(sx,sz,rh,mat,x,y,z)=>{const c=new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT2,rh,4),mat);c.geometry.rotateY(Math.PI/4);c.scale.set(sx,1,sz);c.position.set(x,y+rh/2,z);c.castShadow=true;g.add(c);return c;};
+  // ศาลาสามปราชญ์ (กลาง)
+  add(new THREE.BoxGeometry(2.7,.12,2.0),stone,0,h+.06,0);
+  [[-1.2,-.85],[1.2,-.85],[-1.2,.85],[1.2,.85]].forEach(([x,z])=>add(new THREE.CylinderGeometry(.07,.08,1.5,6),wood,x,h+.12+.75,z));
+  pyr(1.65,1.3,.9,tile,0,h+1.62,0);
+  [-.75,0,.75].forEach((x,i)=>{                      // อนุสาวรีย์ 3 องค์
+    const ph=i===1?.5:.38;
+    add(new THREE.BoxGeometry(.42,ph,.42),stone,x,h+.12+ph/2,0);
+    add(new THREE.CylinderGeometry(.1,.16,.5,6),bronze,x,h+.12+ph+.25,0);
+    add(new THREE.IcosahedronGeometry(.1,0),bronze,x,h+.12+ph+.6,0);
+  });
+  // ศาลากลางน้ำ (ซ้าย)
+  const px=-2.3;
+  add(new THREE.BoxGeometry(1.5,.03,2.0),M(0x6fc3d9,{roughness:.2,metalness:.1}),px,h+.015,0,false);
+  add(new THREE.BoxGeometry(.7,.1,.7),stone,px,h+.08,0);
+  [[-.28,-.28],[.28,-.28],[-.28,.28],[.28,.28]].forEach(([x,z])=>add(new THREE.CylinderGeometry(.035,.04,.6,5),wood,px+x,h+.13+.3,z));
+  pyr(.5,.5,.45,tile,px,h+.73,0);
+  add(new THREE.BoxGeometry(.5,.05,.22),wood,px+.58,h+.07,0);   // สะพานไม้
+  // หอเทวลัย (ขวา)
+  const sx=2.3;
+  add(new THREE.BoxGeometry(1.3,.12,1.3),stone,sx,h+.06,0);
+  add(new THREE.BoxGeometry(.7,.6,.7),M(0xf3ecd8),sx,h+.12+.3,0);
+  pyr(.62,.62,.5,tile,sx,h+.72,0); pyr(.4,.4,.45,tile,sx,h+1.05,0);
+  add(new THREE.ConeGeometry(.06,.4,5),gold,sx,h+1.7,0);
+}
+
+function buildBuilding(row, idx){
+  const [id,x1,y1,x2,y2,tone,h,roof] = row;
+  const w=(x2-x1)*S, d=(y2-y1)*S, dark = tone==='d';
+  const g = new THREE.Group();
+  g.position.set(X((x1+x2)/2), SLAB_H, Z((y1+y2)/2));
+  g.userData.eid = id;
+  const mats = [];
+  const mk = c => { const m = new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:.85}); mats.push(m); return m; };
+  const info = INFO[id] || {};
+  const pal = info.type==='คณะ'
+    ? (dark?PAL.facultyDark:PAL.facultyLight)
+    : PAL[info.theme] || (dark?PAL.dark:PAL.light);
+  const baseC = pal.body, topC = pal.top;
+
+  const bgeo = new THREE.BoxGeometry(w,h,d); paintGrad(bgeo,baseC,h);
+  const bmat = new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,flatShading:true,roughness:.85}); mats.push(bmat);
+  const body = new THREE.Mesh(bgeo, bmat);
+  body.position.y = h/2; body.castShadow = body.receiveShadow = true; addEdges(body); g.add(body);
+  let topY = h;
+
+  if(roof==='field'){
+    buildStadium(g,w,d,h); topY=h+2.1;
+  } else if(roof==='dorm'){
+    topY=buildDorm(g,w,d,h,(INFO[id]||{}).sub||[],mats);
+  } else if(roof==='sages'){
+    buildSages(g,w,d,h); topY=h+2.6;
+  } else if(roof==='thai'){            // เรือนไทยยกพื้น หลังคาซ้อนชั้น
+    const wood=new THREE.MeshStandardMaterial({color:0x8a5a34,flatShading:true,roughness:.9}), ph=1.1;
+    [[-1,-1],[1,-1],[-1,1],[1,1],[-1,0],[1,0]].forEach(([sx,sz])=>{
+      const po=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,ph,6),wood); po.position.set(sx*(w/2-.3),h+ph/2,sz*(d/2-.35)); po.castShadow=true; g.add(po);
+    });
+    [[1.12,1.0,0],[.62,.8,1.05]].forEach(([k,rh,dy])=>{
+      const c=new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT2,rh,4), mk(0xc9663a));
+      c.geometry.rotateY(Math.PI/4); c.scale.set(w/2*k,1,d/2*k);
+      c.position.y=h+ph+rh/2+dy*.55; c.castShadow=true; addEdges(c,.3); g.add(c);
+    });
+    topY=h+ph+1.9;
+  } else if(roof==='garden'){
+    const rng = mulberry(7);
+    const trunkM = new THREE.MeshStandardMaterial({color:0x9a7b5a,flatShading:true});
+    const leafMs = [0x2fae6a,0x3fbf78,0x24965a].map(c=>new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:.9}));
+    for(let i=0;i<16;i++){
+      const px=(rng()-.5)*(w-1.2), pz=(rng()-.5)*(d-1.2), s=.7+rng()*.7;
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.5*s,5), trunkM); t.position.set(px,h+.25*s,pz); t.castShadow=true; g.add(t);
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(.55*s,1.1*s,6), leafMs[i%3]); c1.position.set(px,h+.5*s+.5*s,pz); c1.castShadow=true; g.add(c1);
+      const c2 = new THREE.Mesh(new THREE.ConeGeometry(.4*s,.9*s,6), leafMs[(i+1)%3]); c2.position.set(px,h+.5*s+1.0*s,pz); c2.castShadow=true; g.add(c2);
+    }
+    topY = h+1.6;
+  } else if(roof==='pyramid'){
+    const rh = Math.min(w,d)*0.35+.4;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT2,rh,4), mk(pal.roof||pal.top));
+    cone.geometry.rotateY(Math.PI/4); cone.scale.set(w/2*1.1,1,d/2*1.1);
+    cone.position.y = h+rh/2; cone.castShadow = true; addEdges(cone,.3); g.add(cone);
+    topY = h+rh;
+  } else {
+    const par = new THREE.Mesh(new THREE.BoxGeometry(w*.9,.14,d*.9), mk(topC));
+    par.position.y = h+.07; par.castShadow = par.receiveShadow = true; addEdges(par,.25); g.add(par);
+    topY = h+.14;
+    if(dark && w>2 && d>2 && idx%2===0){
+      const rb = new THREE.Mesh(new THREE.BoxGeometry(w*.32,.5,d*.22), mk(baseC));
+      rb.position.set((idx%4===0?-1:1)*w*.18, topY+.25, 0); rb.castShadow=true; addEdges(rb,.3); g.add(rb); topY+=.5;
+    }
+  }
+  g.userData.mats = mats;
+  scene.add(g); pickGroups.push(g);
+
+  // ป้ายชื่อ
+  const el = document.createElement('div'); el.className='lbl'; el.textContent = (INFO[id]||{}).name||''; labelsEl.appendChild(el);
+
+  ENT[id] = {kind:'b', id, roof, dot:pal.body, info:INFO[id]||{name:id}, group:g, mats, el, w, d, size:Math.max(w,d),
+    center:new THREE.Vector3(g.position.x, SLAB_H+h*.5, g.position.z), labelPos:new THREE.Vector3(g.position.x, SLAB_H+topY+.1, g.position.z), lift:0, baseY:SLAB_H};
+}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+LAYOUT.forEach(buildBuilding);
+
+/* --- ป้ายชื่อถนน --- */
+const roadEls = ROADS.map(([t,x,y,o])=>{
+  const el=document.createElement('div'); el.className='lbl road '+o; el.textContent=t; labelsEl.appendChild(el);
+  return {el, pos:new THREE.Vector3(X(x),.05,Z(y))};
+});
+
+/* --- หมุด (2D) --- */
+PINS.forEach(([id,kind,x,y],i)=>{
+  const n = PINS.filter(p=>p[1]===kind).findIndex(p=>p[0]===id)+1;
+  const base = kind==='food'
+    ? {name:`โรงอาหาร / ห้องน้ำ ${n}`, en:'Canteen / Restroom', type:'โรงอาหาร / ห้องน้ำ', tags:['โรงอาหาร','ห้องน้ำ','กินข้าว','toilet']}
+    : {name:`สถานที่จอดรถ ${n}`, en:'Parking', type:'สถานที่จอดรถ', tags:['จอดรถ','parking']};
+  const info = Object.assign({floors:'',hours:'',contact:'',desc:''}, base, PIN_INFO[id]||{});
+  const el = document.createElement('div'); el.className='pin '+kind;
+  el.innerHTML = `<svg viewBox="0 0 24 32"><path d="M12 31C12 31 2 19 2 11a10 10 0 0120 0c0 8-10 20-10 20z"/></svg><span>${kind==='food'?'🍴':'P'}</span>`;
+  pinsEl.appendChild(el);
+  const pos = new THREE.Vector3(X(x),SLAB_H+.05,Z(y));
+  ENT[id] = {kind:'p', sub:kind, id, info, el, pos, size:7, center:pos.clone()};
+  el.addEventListener('mouseenter',e=>setHover(id,e));
+  el.addEventListener('mousemove',e=>moveTip(e));
+  el.addEventListener('mouseleave',()=>setHover(null));
+  el.addEventListener('click',e=>{e.stopPropagation();select(id);});
+});
+
+/* --- กล้อง --- */
+function fitDist(){
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  return Math.max(46/(2*t), 44/(2*t*camera.aspect));
+}
+function homeCam(phi=.26){
+  const d = fitDist(), tgt = new THREE.Vector3(0,0,0);
+  return {tgt, pos:tgt.clone().add(new THREE.Vector3().setFromSphericalCoords(d,phi,0))};
+}
+let fly = null;
+function flyTo(tgt,pos,dur=900){
+  fly = {t0:performance.now(),dur,t1:controls.target.clone(),p1:camera.position.clone(),t2:tgt,p2:pos};
+}
+controls.addEventListener('start',()=>{fly=null;});
+function goHome(phi){ const h=homeCam(phi); flyTo(h.tgt,h.pos,900); }
+{ // เปิดเว็บ: เริ่มเอียง แล้วค่อยๆ ยกขึ้นมามุมบน
+  const start = homeCam(.95); camera.position.copy(start.pos); controls.target.copy(start.tgt);
+  setTimeout(()=>goHome(.26),250);
+}
+
+/* --- เลือก / ไฮไลต์ --- */
+let selected=null, hovered=null;
+const panel=$('panel'), tip=$('tip');
+
+function select(id, doFly=true){
+  selected = id; refreshPins();
+  if(!id){ panel.classList.remove('open'); return; }
+  const e = ENT[id], i = e.info;
+  const row=(k,v)=> {
+    const showScramble = ['จำนวนชั้น','เวลาเปิด-ปิด'].includes(k);
+    return `<dt>${k}</dt><dd>${v?esc(v):`<span class="empty"${showScramble?' data-scramble':''}>—</span>`}</dd>`;
+  };
+  const sub=i.sub||[];
+  const showFl = e.kind==='b' && !['field','garden','pyramid','thai','sages'].includes(e.roof) && i.floors!==null;  // ที่ไม่ใช่ตึกไม่แสดงจำนวนชั้น
+  const flo=i.floors||[...new Set(sub.map(x=>x.floors).filter(Boolean))].join(' / ');
+  const rooms=i.rooms||(sub.length&&sub.every(x=>+x.rooms)?String(sub.reduce((t,x)=>t+(+x.rooms),0)):'');
+  panel.innerHTML = `
+    <button class="x" aria-label="ปิด">×</button>
+    ${i.img?`<img class="pic" src="${esc(i.img)}" alt="" onerror="this.remove()">`:''}
+    <span class="chip" style="background:${e.kind==='p'?(e.sub==='food'?'var(--pink)':'var(--purple)'):'var(--green)'}">${esc(i.type||'อาคาร')}</span>
+    <h2 class="${i.name?'':'empty'}">${esc(dn(i))}</h2>
+    <div class="en">${esc(i.en||'')}</div>
+    <dl>${sub.length?row('จำนวนตึก',sub.length+' หลัง'):''}${showFl?row('จำนวนชั้น',flo):''}${sub.length?row('จำนวนห้อง',rooms):''}${row('เวลาเปิด-ปิด',i.hours)}${row('ติดต่อ',i.contact)}</dl>
+    ${sub.length?`<ul class="sub">${sub.map((x,k)=>`<li><span>${esc(x.name||'')}</span><small>${[x.floors?esc(x.floors)+' ชั้น':'',x.rooms?esc(x.rooms)+' ห้อง':''].filter(Boolean).join(', ')}</small></li>`).join('')}</ul>`:''}
+    <p class="${i.desc?'':'empty'}">${i.desc?esc(i.desc):'ยังไม่มีคำอธิบาย'}</p>
+    ${(i.tags&&i.tags.length)?`<div class="tags">${i.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
+    <div class="hint">รหัส: ${esc(id)} — แก้ข้อมูลได้ที่ ${e.kind==='p'?'PIN_INFO':'INFO'} ในไฟล์</div>`;
+  panel.querySelector('.x').onclick = ()=>select(null);
+  panel.querySelectorAll('[data-scramble]').forEach(el=>{
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const chars='0123456789:.-'; let ticks=0;
+    const timer=setInterval(()=>{
+      el.textContent=Array.from({length:7},()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+      if(++ticks>=14){clearInterval(timer);el.textContent='—';}
+    },45);
+  });
+  panel.classList.add('open');
+  if(doFly){
+    const off = camera.position.clone().sub(controls.target);
+    const sp = new THREE.Spherical().setFromVector3(off);
+    sp.phi = Math.min(Math.max(sp.phi,.25),.8); sp.radius = Math.max(16, e.size*2.3);
+    const tgt = e.center.clone(); tgt.y=0;
+        flyTo(tgt, tgt.clone().add(new THREE.Vector3().setFromSpherical(sp)), 900);
+  }
+}
+function refreshPins(){ Object.values(ENT).forEach(e=>{ if(e.kind==='p') e.el.classList.toggle('sel',e.id===selected); }); }
+
+function setHover(id,ev){
+  hovered = id;
+  renderer.domElement.style.cursor = id?'pointer':'grab';
+  if(!id){ tip.style.opacity=0; return; }
+  const i = ENT[id].info;
+  tip.innerHTML = `<b>${esc(dn(i))}</b><span>${esc(i.type||'')}${i.floors?' · '+esc(i.floors)+' ชั้น':''}</span>${i.desc?'<br>'+esc(i.desc.length>70?i.desc.slice(0,70)+'…':i.desc):''}`;
+  tip.style.opacity=1; if(ev) moveTip(ev);
+}
+function moveTip(ev){
+  const w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.min(ev.clientX+16,innerWidth-w-8)+'px';
+  tip.style.top=Math.min(ev.clientY+16,innerHeight-h-8)+'px';
+}
+
+/* --- raycast --- */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+function pick(ev){
+  mouse.set(ev.clientX/innerWidth*2-1, -(ev.clientY/innerHeight)*2+1);
+  ray.setFromCamera(mouse,camera);
+  const hits = ray.intersectObjects(pickGroups,true).filter(h=>h.object.isMesh);
+  if(!hits.length) return null;
+  let o = hits[0].object; while(o && !o.userData.eid) o=o.parent;
+  const id = o?o.userData.eid:null;
+  return (id && ENT[id].info.name) ? id : null;   // ตึกที่ยังไม่มีชื่อ กด/ชี้ไม่ได้
+}
+const cv = renderer.domElement; let down=null;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};cv.style.cursor='grabbing';});
+cv.addEventListener('pointerup',e=>{
+  cv.style.cursor = hovered?'pointer':'grab';
+  if(down && Math.hypot(e.clientX-down.x,e.clientY-down.y)<6){ select(pick(e)); }
+  down=null;
+});
+cv.addEventListener('pointermove',e=>{
+  if(down || e.pointerType==='touch') return;
+  const id = pick(e);
+  if(id!==hovered) setHover(id,e); else if(id) moveTip(e);
+});
+cv.addEventListener('pointerleave',()=>setHover(null));
+addEventListener('keydown',e=>{ if(e.key==='Escape'){ select(null); document.activeElement.blur(); }});
+
+/* --- ค้นหา --- */
+const q=$('q'), results=$('results'); let act=-1, hits=[], searchMatches=new Set(), searchActive=false;
+function runSearch(){
+  const s=q.value.trim().toLowerCase(); act=-1;
+  if(!s){ results.className=''; results.innerHTML=''; hits=[]; searchMatches.clear(); searchActive=false; return; }
+  const matches = Object.values(ENT).filter(e=>e.info.name).filter(e=>{
+    const i=e.info; return [i.name,i.en,i.type,(i.tags||[]).join(' '),(i.sub||[]).map(x=>x.name).join(' '),e.id].join(' ').toLowerCase().includes(s);
+  });
+  hits = matches.slice(0,8);
+  searchMatches = new Set(matches.map(e=>e.id));
+  searchActive = matches.length > 0;
+  results.className = 'has';
+  results.innerHTML = hits.length ? hits.map((e,k)=>{
+    const c = e.kind==='p'?(e.sub==='food'?'var(--pink)':'var(--purple)'):('#'+new THREE.Color(ENT[e.id].dot).getHexString());
+    return `<button data-k="${k}"><i style="background:${c}"></i>${esc(dn(e.info))}<small>${esc(e.info.type||'')}</small></button>`;
+  }).join('') : '<button disabled>ไม่พบผลลัพธ์</button>';
+}
+q.addEventListener('input',runSearch);
+q.addEventListener('keydown',e=>{
+  const bs=[...results.querySelectorAll('button[data-k]')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); act=(act+(e.key==='ArrowDown'?1:-1)+bs.length)%Math.max(bs.length,1); bs.forEach((b,k)=>b.classList.toggle('act',k===act)); }
+  if(e.key==='Enter' && hits.length){ choose(hits[Math.max(act,0)]); }
+});
+results.addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(b) choose(hits[+b.dataset.k]); });
+function choose(e){
+  select(e.id); results.className=''; q.blur();
+}
+
+/* --- เปิด/ปิดชั้นข้อมูล --- */
+let showLabels=true, showFood=true, showPark=true;
+$('tLabels').onchange=e=>{showLabels=e.target.checked;};
+$('tFood').onchange=e=>{showFood=e.target.checked;};
+$('tPark').onchange=e=>{showPark=e.target.checked;};
+$('layersToggle').addEventListener('click',()=>{
+  const expanded=$('layersToggle').getAttribute('aria-expanded')==='true';
+  $('layersToggle').setAttribute('aria-expanded',String(!expanded));
+  $('layerOptions').hidden=expanded;
+  $('layers').classList.toggle('collapsed',expanded);
+});
+$('bTop').onclick=()=>{ const t=controls.target.clone(), d=camera.position.distanceTo(t); flyTo(t, t.clone().add(new THREE.Vector3().setFromSphericalCoords(d,.001,0)), 700); };
+$('bHome').onclick=()=>goHome(.26);
+
+/* --- loop --- */
+const v = new THREE.Vector3(), occRay = new THREE.Raycaster();
+const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+let frame=0;
+function toScreen(p){ v.copy(p).project(camera); return {x:(v.x*.5+.5)*innerWidth, y:(-v.y*.5+.5)*innerHeight, behind:v.z>1}; }
+
+function loop(now){
+  requestAnimationFrame(loop);
+  if(fly){
+    let k=Math.min(1,(now-fly.t0)/fly.dur); k=k*k*(3-2*k);
+    controls.target.lerpVectors(fly.t1,fly.t2,k); camera.position.lerpVectors(fly.p1,fly.p2,k);
+    if(k>=1) fly=null;
+  }
+  controls.update();
+
+  // ยกตึกเมื่อชี้ / เลือก + เปลี่ยนสี
+  for(const id in ENT){
+    const e=ENT[id]; if(e.kind!=='b') continue;
+    const isSel=id===selected, isHov=id===hovered;
+    const isSearchMatch=searchActive&&searchMatches.has(id);
+    const isSearchDim=searchActive&&!isSearchMatch;
+    const target = isSel?.45:isHov?.18:0;
+    e.lift += (target-e.lift)*.18; e.group.position.y = e.baseY+e.lift;
+    const em = isSel?[0xd4506e,.4]:isSearchMatch?[0x8bd1b1,.34]:isHov?[0xffffff,.16]:[0x000000,0];
+    e.mats.forEach(m=>{
+      m.emissive.setHex(em[0]); m.emissiveIntensity=em[1];
+      m.transparent=isSearchDim; m.opacity=isSearchDim?.2:1;
+    });
+  }
+
+  // ป้ายชื่อ
+  roadEls.forEach(r=>{ const s=toScreen(r.pos); r.el.style.transform=`translate(${s.x}px,${s.y}px) translate(-50%,-50%)`; r.el.classList.toggle('dim',!showLabels||s.behind); });
+  for(const id in ENT){
+    const e=ENT[id]; if(e.kind!=='b') continue;
+    const s=toScreen(e.labelPos), dist=camera.position.distanceTo(e.labelPos);
+    const ppu = innerHeight/(2*dist*tanHalf), wpx=e.w*ppu, hpx=e.d*ppu;
+    const big = Math.max(wpx,hpx)>46 && Math.min(wpx,hpx)>16;
+    const isSearchMatch=searchActive&&searchMatches.has(id);
+    e.el.style.transform=`translate(${s.x}px,${s.y}px) translate(-50%,-50%)`;
+    e.el.style.maxWidth=Math.max(56,wpx)+'px';
+    e.el.classList.toggle('dim',!e.info.name||!showLabels||s.behind||(!big&&id!==hovered&&id!==selected&&!isSearchMatch));
+    e.el.classList.toggle('search-dim',searchActive&&!isSearchMatch);
+    e.el.classList.toggle('search-match',isSearchMatch);
+  }
+
+  // หมุด
+  frame++;
+  for(const id in ENT){
+    const e=ENT[id]; if(e.kind!=='p') continue;
+    const vis = e.sub==='food'?showFood:showPark;
+    e.el.classList.toggle('hide',!vis); if(!vis) continue;
+    const isSearchMatch=searchActive&&searchMatches.has(id);
+    e.el.classList.toggle('search-dim',searchActive&&!isSearchMatch);
+    e.el.classList.toggle('search-match',isSearchMatch);
+    const s=toScreen(e.pos);
+    e.el.style.transform=`translate(${s.x}px,${s.y}px) translate(-50%,-100%)`;
+    if(frame%4===0){
+      const dir=e.pos.clone().sub(camera.position), dist=dir.length(); occRay.set(camera.position,dir.normalize());
+      const h=occRay.intersectObjects(pickGroups,true).filter(x=>x.object.isMesh);
+      e.el.classList.toggle('occluded', !!(h.length && h[0].distance<dist-1.2));
+    }
+  }
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(loop);
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight);
+});
+document.fonts && document.fonts.ready.then(()=>$('loading').classList.add('done'));
+setTimeout(()=>$('loading').classList.add('done'),1500);
+
+/* ใช้จากภายนอกได้: RomnareeMap.select('b26'), RomnareeMap.home() */
+window.RomnareeMap = {select:id=>select(id), home:()=>goHome(.26), data:{INFO,PIN_INFO,LAYOUT}};
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0e3d3b">
+  <title>สิ่งอำนวยความสะดวก | Rommanaree University</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="script.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    .facilities-page {
+      --facilities-ink: #172b29;
+      --facilities-soft: #4d6360;
+      --facilities-green: #165d5a;
+      --facilities-deep: #0e3d3b;
+      --facilities-paper: #f4f7f6;
+      --facilities-line: #d8e2df;
+      color: var(--facilities-ink);
+      background: var(--facilities-paper);
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    .facilities-wrap { width: min(1200px, calc(100% - 40px)); margin: 0 auto; }
+    .facilities-hero { padding: clamp(36px, 6vw, 72px) 0 30px; }
+    .facilities-eyebrow { margin: 0 0 8px; color: var(--facilities-green); font-size: .82rem; font-weight: 700; letter-spacing: .12em; }
+    .facilities-title { margin: 0; color: var(--facilities-deep); font-family: 'Noto Serif Thai', serif; font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 700; line-height: 1.35; }
+    .facilities-section { padding: 18px 0 48px; }
+    .facilities-section__head { margin-bottom: 16px; }
+    .facilities-section__title { margin: 0; color: var(--facilities-deep); font-family: 'Noto Serif Thai', serif; font-size: clamp(1.35rem, 3vw, 1.8rem); font-weight: 700; }
+    .facilities-section__description { margin: 5px 0 0; color: var(--facilities-soft); line-height: 1.7; }
+    .facilities-frame { overflow: hidden; background: #fafafd; border: 1px solid var(--facilities-line); border-radius: 16px; box-shadow: 0 18px 55px rgba(14, 61, 59, .12); }
+    .facilities-frame iframe { display: block; width: 100%; height: clamp(520px, 72vh, 780px); border: 0; }
+    .location-card { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr); overflow: hidden; background: #fff; border: 1px solid var(--facilities-line); border-radius: 16px; box-shadow: 0 12px 36px rgba(14, 61, 59, .08); }
+    .location-card__map { min-height: 360px; background: #e8f1ee; }
+    .location-card__map iframe { display: block; width: 100%; height: 100%; min-height: 360px; border: 0; }
+    .location-card__info { display: flex; flex-direction: column; justify-content: center; padding: clamp(24px, 4vw, 42px); }
+    .location-card__info h3 { margin: 0; color: var(--facilities-deep); font-family: 'Noto Serif Thai', serif; font-size: 1.35rem; }
+    .location-card__info p { margin: 10px 0 0; color: var(--facilities-soft); line-height: 1.75; }
+    .location-card__link { display: inline-flex; align-self: flex-start; gap: 8px; margin-top: 20px; padding: 10px 16px; color: #fff; background: var(--facilities-green); border-radius: 999px; font-weight: 600; text-decoration: none; }
+    .location-card__link:hover { background: var(--facilities-deep); }
+    .facilities-bottom-space { height: 12px; }
+
+    @media (max-width: 720px) {
+      .facilities-wrap { width: min(100% - 28px, 1200px); }
+      .facilities-frame iframe { height: 72vh; min-height: 540px; }
+      .location-card { grid-template-columns: 1fr; }
+      .location-card__map, .location-card__map iframe { min-height: 320px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="navbar-placeholder"></div>
+  <main class="facilities-page">
+    <div class="facilities-wrap">
+      <header class="facilities-hero">
+        <p class="facilities-eyebrow">CAMPUS LIFE</p>
+        <h1 class="facilities-title">สิ่งอำนวยความสะดวก</h1>
+      </header>
+
+      <section class="facilities-section" aria-labelledby="campus-map-title">
+        <div class="facilities-section__head">
+          <h2 class="facilities-section__title" id="campus-map-title">แผนผังมหาวิทยาลัยสามมิติ</h2>
+          <p class="facilities-section__description">เลือกอาคารเพื่อดูรายละเอียด ค้นหาและหมุนแผนผังได้</p>
+        </div>
+        <div class="facilities-frame">
+          <iframe src="campus-map.html" title="แผนผังมหาวิทยาลัยร่มนารีสามมิติ" loading="eager"></iframe>
+        </div>
+      </section>
+
+      <section class="facilities-section" aria-labelledby="campus-location-title">
+        <div class="facilities-section__head">
+          <h2 class="facilities-section__title" id="campus-location-title">ตำแหน่งที่ตั้งมหาวิทยาลัย</h2>
+          <p class="facilities-section__description">ตำแหน่งมหาวิทยาลัยบนแผนที่</p>
+        </div>
+        <div class="location-card">
+          <div class="location-card__map">
+            <iframe
+              title="แผนที่ตำแหน่งมหาวิทยาลัยร่มนารี"
+              src="https://maps.google.com/maps?q=13.86032622807439%2C100.5460427639358&z=16&output=embed"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen></iframe>
+          </div>
+          <div class="location-card__info">
+            <h3>มหาวิทยาลัยร่มนารี</h3>
+            <p>พิกัด 13.860326, 100.546043</p>
+            <a class="location-card__link" href="https://www.google.com/maps/search/?api=1&amp;query=13.86032622807439%2C100.5460427639358" target="_blank" rel="noopener noreferrer">เปิดใน Google Maps <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </section>
+      <div class="facilities-bottom-space"></div>
+    </div>
+  </main>
+</body>
+</html>
