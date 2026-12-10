@@ -23,96 +23,90 @@
       --line: #d8e2df;
     }
 
-    .fac-page { padding: clamp(28px, 5vw, 56px) 20px 88px; color: var(--ink); background: var(--paper); }
+    html { scroll-behavior: smooth; }
+    .fac-page { padding: clamp(24px, 4vw, 48px) 20px 72px; color: var(--ink); background: var(--paper); }
     .fac-wrap { width: min(100%, 1120px); margin: 0 auto; }
 
-    /* ---------- หัวหน้า ---------- */
-    .fac-head { max-width: 640px; margin-bottom: clamp(24px, 4vw, 40px); }
+    .fac-head {
+      margin-bottom: 14px; padding: clamp(18px, 3vw, 28px);
+      background: var(--green-wash); border: 1px solid #dce8e3; border-radius: 12px;
+    }
+    .fac-head__eyebrow {
+      margin: 0 0 8px; color: var(--green); font-family: Georgia, serif;
+      font-size: .88rem; letter-spacing: .04em; text-transform: uppercase;
+    }
     .fac-head h1 {
       margin: 0; color: var(--green-deep);
       font-family: 'Noto Serif Thai', serif; font-weight: 700;
-      font-size: clamp(2rem, 5vw, 3rem); line-height: 1.35;
+      font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.35;
     }
-    .fac-head p { margin: 10px 0 0; color: var(--ink-soft); line-height: 1.8; }
+    .fac-head > p:not(.fac-head__eyebrow) { margin: 6px 0 14px; color: var(--ink-soft); line-height: 1.8; }
 
-    .fac-layout { display: grid; grid-template-columns: minmax(250px, 290px) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
-
-    /* ---------- แถบซ้าย ---------- */
-    .fac-sidebar { min-width: 0; position: sticky; top: 16px; }
-
-    .fac-picker {
-      display: none; width: 100%; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 16px; color: var(--ink); background: #fff;
-      border: 1px solid var(--line); border-radius: 6px;
-      font: inherit; text-align: left; cursor: pointer;
-    }
-    .fac-picker__label { display: block; color: var(--ink-faint); font-size: .8rem; line-height: 1.5; }
-    .fac-picker__value {
-      display: block; color: var(--green-deep);
-      font-family: 'Noto Serif Thai', serif; font-size: 1.05rem; font-weight: 700; line-height: 1.5;
-    }
-    .fac-picker__icon { flex: 0 0 auto; width: 20px; height: 20px; color: var(--green); transition: transform .2s ease; }
-    .fac-picker[aria-expanded="true"] .fac-picker__icon { transform: rotate(180deg); }
-    .fac-picker:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-
-    .fac-nav { padding: 20px 18px 10px; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
-
-    .fac-search { position: relative; margin-bottom: 4px; }
+    .fac-search { position: relative; }
     .fac-search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .fac-search__icon {
+      position: absolute; top: 50%; left: 12px; width: 19px; height: 19px;
+      color: var(--ink-faint); transform: translateY(-50%); pointer-events: none;
+    }
     .fac-search input {
-      width: 100%; min-height: 44px; padding: 8px 36px 8px 2px;
-      color: var(--ink); background: transparent;
-      border: 0; border-bottom: 1.5px solid var(--ink-faint); border-radius: 0;
-      font: inherit; transition: border-color .15s ease;
+      width: 100%; min-height: 48px; padding: 10px 42px;
+      color: var(--ink); background: #fff;
+      border: 1px solid transparent; border-radius: 9px;
+      font: inherit; transition: border-color .15s ease, box-shadow .15s ease;
     }
     .fac-search input::placeholder { color: var(--ink-faint); }
-    .fac-search input:focus { outline: none; border-bottom-color: var(--green); }
+    .fac-search input:focus { outline: none; border-color: #9dbbb1; box-shadow: 0 0 0 3px rgba(22, 93, 90, .1); }
     .fac-search input::-webkit-search-cancel-button { display: none; }
     .fac-search__clear {
-      position: absolute; top: 50%; right: 0; width: 32px; height: 32px;
+      position: absolute; top: 50%; right: 7px; width: 32px; height: 32px;
       color: var(--ink-soft); background: transparent; border: 0; border-radius: 4px;
       font-size: 1.25rem; line-height: 1; cursor: pointer; transform: translateY(-50%);
     }
     .fac-search__clear:hover { color: var(--green); background: var(--green-wash); }
     .fac-search__clear[hidden] { display: none; }
 
-    .fac-result-count { min-height: 1.5em; margin: 0 0 8px; color: var(--ink-faint); font-size: .85rem; }
-
-    .fac-tabs { display: flex; flex-direction: column; max-height: calc(100vh - 250px); overflow-y: auto; margin-right: -6px; padding-right: 6px; }
-    .fac-tabs[hidden] { display: none; }
-
-    .fac-group { display: flex; flex-direction: column; padding: 14px 0 12px; border-top: 1px solid var(--line); }
-    .fac-group:first-child { border-top: 0; padding-top: 6px; }
+    .fac-result-count { margin: 0 0 8px; color: var(--ink-faint); font-size: .88rem; }
+    .fac-category-shell { margin-bottom: 14px; padding: clamp(16px, 2.5vw, 22px); background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+    .fac-category-shell[hidden], .fac-group[hidden], .fac-card[hidden] { display: none; }
+    .fac-category-switcher { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .fac-category-arrow {
+      display: grid; place-items: center; width: 38px; height: 38px; padding: 0;
+      color: var(--green); background: var(--green-wash); border: 1px solid #dce8e3; border-radius: 50%;
+      cursor: pointer; transition: background-color .16s ease, border-color .16s ease;
+    }
+    .fac-category-arrow svg { width: 18px; height: 18px; }
+    .fac-category-arrow:hover:not(:disabled) { background: #dceae4; border-color: #b6ccc3; }
+    .fac-category-arrow:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+    .fac-category-arrow:disabled { opacity: .42; cursor: default; }
+    .fac-category-current { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; }
+    .fac-category-title { margin: 0; color: var(--green-deep); font-family: 'Noto Serif Thai', serif; font-size: 1.08rem; font-weight: 700; line-height: 1.5; }
+    .fac-category-count { flex: 0 0 auto; color: #99a7a3; font-family: Georgia, serif; font-size: .88rem; }
+    .fac-groups { margin: 0; }
     .fac-group[hidden] { display: none; }
-    .fac-group__title {
-      margin: 0 0 6px; color: var(--green-deep);
-      font-family: 'Noto Serif Thai', serif; font-size: .98rem; font-weight: 700; line-height: 1.5;
+    .fac-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .fac-card {
+      display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 5px;
+      padding: 12px; color: var(--ink); background: var(--green-wash); border: 1px solid transparent; border-radius: 9px;
+      font: inherit; text-align: left; cursor: pointer;
+      transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
     }
-
-    .fac-tab {
-      display: block; width: 100%; padding: 8px 10px 8px 12px;
-      color: var(--ink-soft); background: transparent;
-      border: 0; border-left: 2px solid var(--line); border-radius: 0;
-      font: inherit; font-size: .95rem; line-height: 1.5; text-align: left; cursor: pointer;
-    }
-    .fac-tab[hidden] { display: none; }
-    .fac-tab:hover { color: var(--ink); background: var(--paper); }
-    .fac-tab[aria-selected="true"] {
-      color: var(--green-deep); background: var(--green-wash);
-      border-left-color: var(--green); font-weight: 600;
-    }
-    .fac-tab:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+    .fac-card:hover { background: #dfebe6; transform: translateY(-1px); }
+    .fac-card[aria-pressed="true"] { border-color: #8eada3; background: #deebe6; }
+    .fac-card:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+    .fac-card__icon { width: 19px; height: 19px; color: var(--green); }
+    .fac-card__name { color: var(--green-deep); font-size: .98rem; font-weight: 500; line-height: 1.5; }
+    .fac-card__action { color: #67817a; font-size: .9rem; line-height: 1.4; }
 
     /* ---------- เนื้อหาคณะ ---------- */
     .fac-panel {
-      min-width: 0; min-height: 380px; overflow: hidden; scroll-margin-top: 12px;
-      background: #fff; border: 1px solid var(--line); border-radius: 6px;
+      min-width: 0; min-height: 0; overflow: hidden; scroll-margin-top: 12px;
+      background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(14, 61, 59, .045);
     }
     .fac-panel:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 
     .fac-panel__head {
       position: relative; overflow: hidden;
-      padding: clamp(26px, 4.5vw, 46px) clamp(20px, 4vw, 44px);
+      padding: clamp(28px, 4.5vw, 48px) clamp(20px, 4vw, 44px);
       color: #fff; background: var(--green-deep);
     }
     /* วงกลมเส้นบาง ๆ เป็นลายเดียวกับหน้ากฎระเบียบ */
@@ -123,16 +117,26 @@
       pointer-events: none;
     }
     .fac-panel__head > * { position: relative; z-index: 1; }
-    .fac-panel__cat { margin: 0 0 10px; color: #b9e5d4; font-size: .9rem; font-weight: 600; }
+    .fac-panel__cat { margin: 0 0 8px; color: #b9e5d4; font-family: Georgia, serif; font-size: .82rem; letter-spacing: .04em; text-transform: uppercase; }
+    .fac-panel__identity { display: flex; align-items: center; gap: clamp(16px, 3vw, 28px); }
+    .fac-crest {
+      display: grid; flex: 0 0 auto; place-items: center; width: 92px; height: 92px;
+      color: #f4eedc; border: 1px solid rgba(226, 207, 151, .62); border-radius: 50%;
+      background: rgba(255, 255, 255, .055); box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .035);
+    }
+    .fac-crest img { display: block; width: 72px; height: 72px; object-fit: contain; }
+    .fac-crest img.fac-crest__image--light { filter: invert(1); }
+    .fac-panel__titles { min-width: 0; }
+    .fac-panel__titles .fac-panel__cat { margin-bottom: 8px; }
     .fac-panel h2 {
       margin: 0; color: #fff;
       font-family: 'Noto Serif Thai', serif; font-weight: 700;
       font-size: clamp(1.6rem, 3.8vw, 2.4rem); line-height: 1.4;
     }
-    .fac-panel__en { margin: 4px 0 0; color: rgba(255, 255, 255, .72); font-size: 1rem; font-style: italic; }
+    .fac-panel__en { margin: 4px 0 0; color: rgba(255, 255, 255, .76); font-family: Georgia, serif; font-size: 1rem; font-style: italic; line-height: 1.55; }
     .fac-panel__program {
       display: inline-block; margin: 16px 0 0; padding-top: 12px;
-      color: #fff; border-top: 1px solid rgba(255, 255, 255, .28); line-height: 1.7;
+      color: #fff; border-top: 1px solid rgba(226, 207, 151, .48); line-height: 1.7;
     }
 
     .fac-panel__body { padding: clamp(22px, 4vw, 40px) clamp(20px, 4vw, 44px) clamp(26px, 4vw, 44px); }
@@ -154,17 +158,22 @@
     .learn-list { margin: 0; padding-left: 1.25em; color: var(--ink-soft); line-height: 1.85; }
     .learn-list li::marker { color: var(--green); }
 
-    /* สาขาเป็นแถวคั่นด้วยเส้น ไม่ใช่การ์ด */
-    .major-list { margin: 0; padding: 0; list-style: none; }
-    .major-list > li { padding: 16px 12px; border-bottom: 1px solid var(--line); }
-    .major-list > li:last-child { border-bottom: 0; }
-    .major-list > li.is-match { background: var(--green-wash); border-radius: 4px; }
-    .major-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+    .major-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .major-list > li {
+      min-width: 0; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 9px;
+      transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+    }
+    .major-list > li:hover { border-color: #a9c1b9; background: #fcfdfc; transform: translateY(-2px); }
+    .major-list > li.is-match { background: var(--green-wash); border-color: #87aaa0; }
+    .major-card__top { display: flex; align-items: flex-start; gap: 12px; }
+    .major-card__icon { flex: 0 0 auto; width: 22px; height: 22px; margin-top: 2px; color: var(--green); }
+    .major-card__content { min-width: 0; }
+    .major-name { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
     .major-name strong { color: var(--ink); font-size: 1.04rem; font-weight: 600; line-height: 1.6; }
-    .major-name span { color: var(--ink-faint); font-size: .9rem; }
+    .major-name span { color: var(--ink-faint); font-family: Georgia, serif; font-size: .9rem; line-height: 1.5; }
     .major-name--nowrap strong, .major-name--nowrap span { white-space: nowrap; }
-    .major-note { max-width: 62ch; margin: 6px 0 0; color: var(--ink-soft); line-height: 1.8; white-space: pre-line; }
-    .major-extra { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 4px 12px; margin: 10px 0 0; font-size: .92rem; line-height: 1.75; }
+    .major-note { max-width: 62ch; margin: 10px 0 0; color: var(--ink-soft); line-height: 1.8; white-space: pre-line; }
+    .major-extra { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 4px 12px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: .92rem; line-height: 1.75; }
     .major-extra dt { color: var(--green); font-weight: 600; }
     .major-extra dd { margin: 0; color: var(--ink-soft); }
     .major-extra ul { margin: 0; padding-left: 1.1em; }
@@ -175,31 +184,36 @@
     /* เล่นแอนิเมชันเฉพาะตอนผู้ใช้กดสลับคณะ */
     .fac-panel.is-swapping { animation: facSwap .22s ease; }
     @keyframes facSwap { from { opacity: .3; } to { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .fac-panel.is-swapping { animation: none; } .fac-picker__icon { transition: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .fac-panel.is-swapping { animation: none; }
+      .fac-card, .fac-category-arrow, .major-list > li { transition: none; }
+    }
 
     /* ---------- มือถือ / แท็บเล็ต ---------- */
     @media (max-width: 860px) {
       .fac-page { padding: 22px 14px 56px; }
-      .fac-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-      .fac-sidebar { position: static; }
-      .fac-picker { display: flex; }
-      .fac-nav { display: none; margin-top: 8px; padding: 14px 14px 6px; }
-      .fac-sidebar.is-open .fac-nav { display: block; }
-      .fac-tabs { max-height: 50vh; }
-      .fac-tab { padding: 10px 12px; }
-      .fac-panel { min-height: 0; }
+      .fac-head { margin-bottom: 12px; }
     }
     @media (max-width: 520px) {
-      .fac-head { margin-bottom: 18px; }
-      .fac-head p { font-size: .95rem; }
-      .fac-panel__head { padding: 22px 18px; }
+      .fac-head > p:not(.fac-head__eyebrow) { font-size: .95rem; }
+      .fac-category-switcher { grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 8px; }
+      .fac-category-arrow { width: 34px; height: 34px; }
+      .fac-category-current { flex-direction: column; align-items: flex-start; gap: 1px; }
+      .fac-category-title { font-size: 1rem; }
+      .fac-category-count { font-size: .82rem; }
+      .fac-grid { grid-template-columns: minmax(0, 1fr); }
+      .fac-card { padding: 12px 14px; }
+      .fac-panel__head { padding: 20px 18px; }
       .fac-panel__head::after { width: 220px; height: 220px; right: -60px; bottom: -110px; }
+      .fac-crest { width: 70px; height: 70px; }
+      .fac-crest img { width: 54px; height: 54px; }
       .fac-panel__body { padding: 20px 18px 24px; }
-      .major-list > li { padding: 14px 2px; }
-      .major-list > li.is-match { padding-left: 8px; padding-right: 8px; }
-      .major-name { flex-direction: column; gap: 0; }
+      .major-list { grid-template-columns: minmax(0, 1fr); }
+      .major-list > li { padding: 14px; }
       .major-extra { grid-template-columns: minmax(0, 1fr); gap: 0; }
       .major-extra dd { margin-bottom: 8px; }
+      .major-name--nowrap strong, .major-name--nowrap span { white-space: normal; }
     }
   </style>
 </head>
@@ -211,31 +225,36 @@
   <main class="fac-page">
     <div class="fac-wrap">
       <div class="fac-head">
+        <p class="fac-head__eyebrow">Academic / Faculties</p>
         <h1>คณะและสาขา</h1>
         <p>มหาวิทยาลัยร่มนารีเปิดสอน 18 คณะ เลือกคณะที่สนใจเพื่อดูสาขาวิชา สาขาย่อย และสิ่งที่ต้องเรียน</p>
+        <div class="fac-search">
+          <label for="facSearch">ค้นหาคณะหรือสาขา</label>
+          <svg class="fac-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+          <input id="facSearch" type="search" placeholder="ค้นหาคณะหรือหลักสูตร..." autocomplete="off">
+          <button class="fac-search__clear" id="facSearchClear" type="button" aria-label="ล้างคำค้นหา" hidden>×</button>
+        </div>
       </div>
 
-      <div class="fac-layout">
-        <aside class="fac-sidebar" id="facSidebar" aria-label="ค้นหาและเลือกคณะ">
-          <button class="fac-picker" id="facPicker" type="button" aria-expanded="false" aria-controls="facNav">
-            <span>
-              <span class="fac-picker__label">เลือกคณะ</span>
-              <span class="fac-picker__value" id="facPickerValue"></span>
-            </span>
-            <svg class="fac-picker__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"></path></svg>
-          </button>
-          <div class="fac-nav" id="facNav">
-            <div class="fac-search">
-              <label for="facSearch">ค้นหาคณะหรือสาขา</label>
-              <input id="facSearch" type="search" placeholder="ค้นหาคณะ สาขา หรือหมวด" autocomplete="off">
-              <button class="fac-search__clear" id="facSearchClear" type="button" aria-label="ล้างคำค้นหา" hidden>×</button>
+      <section class="fac-directory" aria-label="รายชื่อคณะตามหมวดหมู่">
+        <p class="fac-result-count" id="facResultCount" aria-live="polite"></p>
+        <div class="fac-category-shell" id="facCategoryShell">
+          <div class="fac-category-switcher" aria-label="เปลี่ยนหมวดหมู่คณะ">
+            <button class="fac-category-arrow" id="facCategoryPrev" type="button" aria-label="หมวดหมู่ก่อนหน้า">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+            </button>
+            <div class="fac-category-current">
+              <h2 class="fac-category-title" id="facCategoryTitle" aria-live="polite"></h2>
+              <span class="fac-category-count" id="facCategoryCount"></span>
             </div>
-            <p class="fac-result-count" id="facResultCount" aria-live="polite"></p>
-            <div class="fac-tabs" id="facTabs" role="tablist" aria-label="รายชื่อคณะ" aria-orientation="vertical"></div>
+            <button class="fac-category-arrow" id="facCategoryNext" type="button" aria-label="หมวดหมู่ถัดไป">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+            </button>
           </div>
-        </aside>
-        <section class="fac-panel" id="facPanel" role="tabpanel" tabindex="0"></section>
-      </div>
+          <div class="fac-groups" id="facGroups"></div>
+        </div>
+      </section>
+      <section class="fac-panel" id="facPanel" role="region" tabindex="0" aria-label="Faculty profile"></section>
     </div>
   </main>
 
@@ -408,37 +427,93 @@
     const catOf = id => CATEGORIES.find(c => c.ids.includes(id));
     const byId = id => FACULTIES.find(f => f.id === id);
     const DEFAULT_ID = CATEGORIES[0].ids[0];
+    const FACULTY_EMBLEMS = {
+      architecture: 'คณะสถาปัต.png',
+      dentistry: 'คณะทันตะ.png',
+      law: 'คณะนิติ.png',
+      medicine: 'คณะแพทย์.png',
+      pharmacy: 'คณะเภสัช.png',
+      veterinary: 'คณะสัตวแพทย์.png',
+      archaeology: 'คณะโบราณคดี.png',
+      engineering: 'คณะวิศวะ.png',
+      'decorative-arts': 'คณะมัณฑล.png',
+    };
+    const FACULTY_DARK_EMBLEMS = new Set(['architecture', 'dentistry', 'medicine', 'pharmacy', 'veterinary']);
+    const emblemPath = filename => `assets/ร่มนารี/ตราประจำคณะ/ตราประจำคณะ/${filename}`;
 
     /* ---------- render ---------- */
-    const tabsEl = document.getElementById('facTabs');
+    const groupsEl = document.getElementById('facGroups');
+    const categoryShellEl = document.getElementById('facCategoryShell');
+    const categorySwitcherEl = document.querySelector('.fac-category-switcher');
+    const categoryTitleEl = document.getElementById('facCategoryTitle');
+    const categoryCountEl = document.getElementById('facCategoryCount');
+    const categoryPrevEl = document.getElementById('facCategoryPrev');
+    const categoryNextEl = document.getElementById('facCategoryNext');
     const panelEl = document.getElementById('facPanel');
     const searchEl = document.getElementById('facSearch');
     const searchClearEl = document.getElementById('facSearchClear');
     const resultCountEl = document.getElementById('facResultCount');
-    const sidebarEl = document.getElementById('facSidebar');
-    const pickerEl = document.getElementById('facPicker');
-    const pickerValueEl = document.getElementById('facPickerValue');
-    const mqMobile = window.matchMedia('(max-width: 860px)');
     const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-    function setNav(open) {
-      sidebarEl.classList.toggle('is-open', open);
-      pickerEl.setAttribute('aria-expanded', String(open));
-    }
-    pickerEl.addEventListener('click', () => setNav(!sidebarEl.classList.contains('is-open')));
+    let activeCategoryIndex = Math.max(0, CATEGORIES.findIndex(cat => cat.ids.includes(location.hash.slice(1))));
 
     const esc = s => String(s ?? '').replace(/[&<>"]/g,
       c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const list = arr => `<ul class="learn-list">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
     const normalize = v => String(v ?? '').toLocaleLowerCase('th').trim();
 
-    tabsEl.innerHTML = CATEGORIES.map(cat => `
-      <div class="fac-group" role="presentation">
-        <p class="fac-group__title" aria-hidden="true">${esc(cat.th)}</p>
-        ${cat.ids.map(byId).filter(Boolean).map(f => `
-          <button class="fac-tab" role="tab" id="tab-${f.id}" data-id="${f.id}"
-                  aria-selected="false" aria-controls="facPanel" tabindex="-1">${esc(f.th)}</button>`).join('')}
-      </div>`).join('');
+    groupsEl.innerHTML = CATEGORIES.map((cat, index) => {
+      const faculties = cat.ids.map(byId).filter(Boolean);
+      return `
+        <section class="fac-group" data-category-index="${index}" hidden>
+          <div class="fac-grid">
+            ${faculties.map(f => `
+              <button class="fac-card" type="button" id="card-${f.id}" data-id="${f.id}"
+                      aria-pressed="false" aria-controls="facPanel">
+                <svg class="fac-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5L2 8Z"></path><path d="M6 10v5c3.5 2.7 8.5 2.7 12 0v-5M22 8v6"></path></svg>
+                <span class="fac-card__name">${esc(f.th)}</span>
+                <span class="fac-card__action">Explore faculty →</span>
+              </button>`).join('')}
+          </div>
+        </section>`;
+    }).join('');
+
+    function visibleCategoryIndexes() {
+      return [...groupsEl.querySelectorAll('.fac-group')]
+        .filter(group => group.querySelector('.fac-card:not([hidden])'))
+        .map(group => Number(group.dataset.categoryIndex));
+    }
+
+    function updateCategorySwitcher(available = visibleCategoryIndexes()) {
+      if (!available.includes(activeCategoryIndex) && available.length) activeCategoryIndex = available[0];
+      groupsEl.querySelectorAll('.fac-group').forEach(group => {
+        group.hidden = Number(group.dataset.categoryIndex) !== activeCategoryIndex || !available.includes(Number(group.dataset.categoryIndex));
+      });
+
+      const category = CATEGORIES[activeCategoryIndex];
+      const activeGroup = groupsEl.querySelector(`.fac-group[data-category-index="${activeCategoryIndex}"]`);
+      const count = activeGroup ? activeGroup.querySelectorAll('.fac-card:not([hidden])').length : 0;
+      categoryTitleEl.textContent = category ? category.th : '';
+      categoryCountEl.textContent = `${String(count).padStart(2, '0')} Faculties`;
+      categoryPrevEl.disabled = available.length < 2;
+      categoryNextEl.disabled = available.length < 2;
+    }
+
+    function moveCategory(direction) {
+      const available = visibleCategoryIndexes();
+      if (available.length < 2) return;
+      const current = available.indexOf(activeCategoryIndex);
+      activeCategoryIndex = available[(current + direction + available.length) % available.length];
+      updateCategorySwitcher(available);
+      const firstCard = groupsEl.querySelector(`.fac-group[data-category-index="${activeCategoryIndex}"] .fac-card:not([hidden])`);
+      if (firstCard) select(firstCard.dataset.id, { animate: true });
+    }
+
+    categoryPrevEl.addEventListener('click', () => moveCategory(-1));
+    categoryNextEl.addEventListener('click', () => moveCategory(1));
+    categorySwitcherEl.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); moveCategory(-1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); moveCategory(1); }
+    });
 
     function majorMatches(major, query) {
       return !!query && normalize(`${major[0]} ${major[1]}`).includes(query);
@@ -450,9 +525,14 @@
       if ((extra.subs || []).length) rows.push(`<dt>สาขาย่อย</dt><dd>${extra.subs.map(esc).join(', ')}</dd>`);
       if ((extra.learn || []).length) rows.push(`<dt>เรียนอะไรบ้าง</dt><dd>${list(extra.learn)}</dd>`);
       return `<li${majorMatches(major, query) ? ' class="is-match"' : ''}>
-        <div class="major-name${extra.nowrap ? ' major-name--nowrap' : ''}">
-          <strong>${esc(th)}</strong>
-          ${en ? `<span>${esc(en)}</span>` : ''}
+        <div class="major-card__top">
+          <svg class="major-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 5.5c3.2-.8 6.2-.3 9 1.5v13c-2.8-1.8-5.8-2.3-9-1.5v-13ZM21 5.5c-3.2-.8-6.2-.3-9 1.5v13c2.8-1.8 5.8-2.3 9-1.5v-13Z"></path><path d="M12 7v13"></path></svg>
+          <div class="major-card__content">
+            <div class="major-name${extra.nowrap ? ' major-name--nowrap' : ''}">
+              <strong>${esc(th)}</strong>
+              ${en ? `<span>${esc(en)}</span>` : ''}
+            </div>
+          </div>
         </div>
         ${extra.note ? `<p class="major-note">${esc(extra.note)}</p>` : ''}
         ${rows.length ? `<dl class="major-extra">${rows.join('')}</dl>` : ''}
@@ -469,18 +549,18 @@
     function select(id, { updateHash = true, focus = false, animate = false } = {}) {
       const f = byId(id) || byId(DEFAULT_ID);
       const query = normalize(searchEl.value);
+      const categoryIndex = CATEGORIES.findIndex(cat => cat.ids.includes(f.id));
+      if (categoryIndex >= 0) activeCategoryIndex = categoryIndex;
 
-      tabsEl.querySelectorAll('.fac-tab').forEach(btn => {
+      groupsEl.querySelectorAll('.fac-card').forEach(btn => {
         const on = btn.dataset.id === f.id;
-        btn.setAttribute('aria-selected', String(on));
-        btn.tabIndex = on ? 0 : -1;
+        btn.setAttribute('aria-pressed', String(on));
         if (on) {
           panelEl.setAttribute('aria-labelledby', btn.id);
           if (focus) btn.focus();
-          btn.scrollIntoView({ block: 'nearest' });
         }
       });
-      pickerValueEl.textContent = f.th;
+      updateCategorySwitcher();
 
       panelEl.classList.remove('is-swapping');
       if (animate) { void panelEl.offsetWidth; panelEl.classList.add('is-swapping'); }
@@ -492,11 +572,17 @@
       const learnAll = [...(f.learn || []), ...(single ? (x0.learn || []) : [])];
       const hasBody = f.desc || (single && (x0.note || (x0.subs || []).length)) || learnAll.length || !single;
 
+      const emblem = FACULTY_EMBLEMS[f.id];
       panelEl.innerHTML = `
         <div class="fac-panel__head">
-          <p class="fac-panel__cat">${esc(catOf(f.id)?.th || '')}</p>
-          <h2>${esc(f.th)}</h2>
-          <p class="fac-panel__en">${esc(f.en)}</p>
+          <div class="fac-panel__identity">
+            ${emblem ? `<div class="fac-crest"><img class="${FACULTY_DARK_EMBLEMS.has(f.id) ? 'fac-crest__image--light' : ''}" src="${esc(emblemPath(emblem))}" alt="ตราประจำ${esc(f.th)}"></div>` : ''}
+            <div class="fac-panel__titles">
+              <p class="fac-panel__cat">Faculty Profile</p>
+              <h2>${esc(f.th)}</h2>
+              <p class="fac-panel__en">${esc(f.en)}</p>
+            </div>
+          </div>
           ${single ? `<p class="fac-panel__program">หลักสูตร ${esc(m0[0])}${m0[1] ? ` (${esc(m0[1])})` : ''}</p>` : ''}
         </div>
         <div class="fac-panel__body">
@@ -521,22 +607,25 @@
       const matches = FACULTIES.filter(f => facultyMatches(f, query));
       const visible = new Set(matches.map(f => f.id));
 
-      tabsEl.querySelectorAll('.fac-tab').forEach(b => { b.hidden = !visible.has(b.dataset.id); });
-      tabsEl.querySelectorAll('.fac-group').forEach(g => { g.hidden = !g.querySelector('.fac-tab:not([hidden])'); });
-      tabsEl.hidden = matches.length === 0;
+      groupsEl.querySelectorAll('.fac-card').forEach(card => { card.hidden = !visible.has(card.dataset.id); });
+      const available = visibleCategoryIndexes();
+      categoryShellEl.hidden = matches.length === 0;
 
       searchClearEl.hidden = !query;
       resultCountEl.textContent = query
-        ? (matches.length ? `พบ ${matches.length} จาก ${FACULTIES.length} คณะ` : '')
+        ? `พบ ${matches.length} จาก ${FACULTIES.length} คณะ`
         : `ทั้งหมด ${FACULTIES.length} คณะ`;
 
       if (!matches.length) {
+        updateCategorySwitcher([]);
         panelEl.removeAttribute('aria-labelledby');
         panelEl.innerHTML = `<div class="fac-empty"><strong>ไม่พบคณะหรือสาขาที่ตรงกับ “${esc(searchEl.value.trim())}”</strong>ลองใช้คำที่สั้นลง หรือค้นหาด้วยชื่อภาษาอังกฤษ</div>`;
         return;
       }
 
-      const current = tabsEl.querySelector('.fac-tab[aria-selected="true"]')?.dataset.id;
+      if (!available.includes(activeCategoryIndex)) activeCategoryIndex = available[0];
+      updateCategorySwitcher(available);
+      const current = groupsEl.querySelector('.fac-card[aria-pressed="true"]')?.dataset.id;
       if (visible.has(current)) select(current, { updateHash: false });
       else select(matches[0].id, { updateHash: false });
     }
@@ -548,19 +637,15 @@
       searchEl.focus();
     });
 
-    tabsEl.addEventListener('click', e => {
-      const btn = e.target.closest('.fac-tab');
+    groupsEl.addEventListener('click', e => {
+      const btn = e.target.closest('.fac-card');
       if (!btn) return;
       select(btn.dataset.id, { animate: true });
-      if (mqMobile.matches) {
-        setNav(false);
-        panelEl.scrollIntoView({ behavior: mqReduce.matches ? 'auto' : 'smooth', block: 'start' });
-      }
+      panelEl.scrollIntoView({ behavior: mqReduce.matches ? 'auto' : 'smooth', block: 'start' });
     });
 
-    // ลูกศร, Home, End
-    tabsEl.addEventListener('keydown', e => {
-      const ids = [...tabsEl.querySelectorAll('.fac-tab:not([hidden])')].map(b => b.dataset.id);
+    groupsEl.addEventListener('keydown', e => {
+      const ids = [...groupsEl.querySelectorAll('.fac-card:not([hidden])')].map(b => b.dataset.id);
       const cur = ids.indexOf(document.activeElement.dataset?.id);
       if (cur < 0) return;
       let next = null;
