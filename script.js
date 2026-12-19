@@ -1,3 +1,51 @@
+function initializeOverlayScrollbars() {
+    const verticalThumb = document.createElement('div');
+    verticalThumb.className = 'rommanaree-scrollbar-thumb rommanaree-scrollbar-thumb--vertical';
+
+    const horizontalThumb = document.createElement('div');
+    horizontalThumb.className = 'rommanaree-scrollbar-thumb rommanaree-scrollbar-thumb--horizontal';
+
+    document.body.append(verticalThumb, horizontalThumb);
+
+    let hideTimer;
+
+    const showDocumentScrollbars = () => {
+        const viewportHeight = window.innerHeight;
+        const scrollableHeight = document.documentElement.scrollHeight - viewportHeight;
+        const viewportWidth = window.innerWidth;
+        const scrollableWidth = document.documentElement.scrollWidth - viewportWidth;
+
+        if (scrollableHeight > 0) {
+            const thumbHeight = Math.max(28, viewportHeight * viewportHeight / document.documentElement.scrollHeight);
+            const travel = viewportHeight - thumbHeight;
+            verticalThumb.style.height = `${thumbHeight}px`;
+            verticalThumb.style.top = `${travel * (window.scrollY / scrollableHeight)}px`;
+            verticalThumb.classList.add('is-visible');
+        } else {
+            verticalThumb.classList.remove('is-visible');
+        }
+
+        if (scrollableWidth > 0) {
+            const thumbWidth = Math.max(28, viewportWidth * viewportWidth / document.documentElement.scrollWidth);
+            const travel = viewportWidth - thumbWidth;
+            horizontalThumb.style.width = `${thumbWidth}px`;
+            horizontalThumb.style.left = `${travel * (window.scrollX / scrollableWidth)}px`;
+            horizontalThumb.classList.add('is-visible');
+        } else {
+            horizontalThumb.classList.remove('is-visible');
+        }
+
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+            verticalThumb.classList.remove('is-visible');
+            horizontalThumb.classList.remove('is-visible');
+        }, 700);
+    };
+
+    window.addEventListener('scroll', showDocumentScrollbars, { passive: true });
+    window.addEventListener('resize', showDocumentScrollbars);
+}
+
 async function loadNavigation() {
     const placeholders = document.querySelectorAll('#navbar-placeholder');
     const currentHeaders = document.querySelectorAll('.site-header');
@@ -74,6 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadNavigation().catch((error) => {
         console.error('Unable to load the site navigation:', error);
     });
+    initializeOverlayScrollbars();
     initializeBachelorNotice();
     initializeScrollReveal();
     initializeHeroCarousel();
@@ -99,31 +148,81 @@ function initializeBachelorNotice() {
 
     const dialog = document.createElement('dialog');
     dialog.className = 'bachelor-notice';
-    dialog.setAttribute('aria-label', 'ประกาศระดับการศึกษาที่เปิดรับ');
+    dialog.setAttribute('aria-label', 'ประกาศของเว็บไซต์');
     dialog.innerHTML = `
         <div class="bachelor-notice__content">
-            <img class="bachelor-notice__image"
-                 src="assets/ร่มนารี/Bachelor.png"
-                 alt="ประกาศเปิดรับตัวละครระดับปริญญาตรีเท่านั้น">
-            <p class="bachelor-notice__message">
-                เนื่องจากพบเห็นลูกแท็กบางส่วนสร้างตัวละครในระดับปริญญาโทและเอก
-                ทางทีมงานจึงขออนุญาตแจ้งให้ทราบอีกครั้งว่า ขณะนี้ทางแท็กเปิดรับเฉพาะตัวละครในระดับปริญญาตรีเท่านั้น
-                ทั้งนี้เพื่อความสะดวกในการควบคุมดูแลภาพรวมของแท็กให้เป็นระเบียบเรียบร้อย
-                ส่วนในระดับปริญญาโทและเอกยังไม่มีแผนเปิดรับเพิ่มเติมในขณะนี้
-                ขอบคุณทุกท่านที่ให้ความสนใจและให้ความร่วมมือ
-            </p>
-            <button class="bachelor-notice__button" type="button" autofocus>
-                รับทราบและเข้าสู่เว็บไซต์
-            </button>
+            <div class="bachelor-notice__slide" data-slide="0">
+                <img class="bachelor-notice__image"
+                     src="assets/ร่มนารี/close1.png"
+                     alt="ประกาศปิดปรับปรุงเว็บไซต์ชั่วคราว">
+                <img class="bachelor-notice__image bachelor-notice__image--alternate"
+                     src="assets/ร่มนารี/close2.png"
+                     alt="รายละเอียดการปรับปรุงและอัปเดตเว็บไซต์"
+                     hidden>
+                <h2 class="bachelor-notice__title">ประกาศปิดปรับปรุงเว็บไซต์ชั่วคราว (20 ธ.ค. – 10 ม.ค.)</h2>
+                <p class="bachelor-notice__message">
+                    ระหว่างช่วงเวลาดังกล่าว ข้อมูลบางส่วนของเว็บไซต์จะยังไม่พร้อมใช้งานชั่วคราว เนื่องจากอยู่ระหว่างการพัฒนาและอัปเดตระบบ&nbsp; อย่างไรก็ตามยังสามารถเข้าไปอ่านกฎ และดูข้อมูลรายละเอียดมหาวิทยาลัย คณะ และสาขาของเว็บเดิมได้ตามปกติ
+                </p>
+                <p class="bachelor-notice__message">
+                    ขออภัยในความไม่สะดวก และขอบคุณที่ติดตามกันเสมอมาครับ
+                </p>
+            </div>
+            <div class="bachelor-notice__slide" data-slide="1" hidden>
+                <img class="bachelor-notice__image"
+                     src="assets/ร่มนารี/Bachelor.png"
+                     alt="ประกาศเปิดรับตัวละครระดับปริญญาตรีเท่านั้น">
+            </div>
+            <div class="bachelor-notice__nav" aria-label="สลับประกาศ">
+                <button class="bachelor-notice__arrow" type="button" data-direction="-1" aria-label="ประกาศก่อนหน้า" hidden>←</button>
+                <span class="bachelor-notice__count" aria-live="polite">1 / 2</span>
+                <button class="bachelor-notice__arrow" type="button" data-direction="1" aria-label="ประกาศถัดไป">→</button>
+                <button class="bachelor-notice__button" type="button" autofocus>รับทราบและเข้าสู่เว็บไซต์</button>
+            </div>
         </div>`;
 
+    const slides = [...dialog.querySelectorAll('.bachelor-notice__slide')];
+    const previousButton = dialog.querySelector('[data-direction="-1"]');
+    const nextButton = dialog.querySelector('[data-direction="1"]');
     const acknowledgeButton = dialog.querySelector('.bachelor-notice__button');
+    const count = dialog.querySelector('.bachelor-notice__count');
+    const closeImage = slides[0].querySelector('.bachelor-notice__image');
+    const alternateCloseImage = slides[0].querySelector('.bachelor-notice__image--alternate');
+
+    let currentSlide = 0;
+    let closeImageTimer;
+    let closeImageIndex = 0;
+    const showSlide = (index) => {
+        currentSlide = index;
+        slides.forEach((slide, slideIndex) => {
+            slide.hidden = slideIndex !== currentSlide;
+        });
+        previousButton.hidden = currentSlide === 0;
+        nextButton.hidden = currentSlide === slides.length - 1;
+        acknowledgeButton.hidden = false;
+        count.textContent = `${currentSlide + 1} / ${slides.length}`;
+
+        if (closeImageTimer) clearInterval(closeImageTimer);
+        if (currentSlide === 0) {
+            closeImageTimer = setInterval(() => {
+                closeImageIndex = closeImageIndex === 0 ? 1 : 0;
+                closeImage.hidden = closeImageIndex !== 0;
+                alternateCloseImage.hidden = closeImageIndex !== 1;
+            }, 5000);
+        }
+    };
+
+    previousButton.addEventListener('click', () => showSlide(Math.max(0, currentSlide - 1)));
+    nextButton.addEventListener('click', () => showSlide(Math.min(slides.length - 1, currentSlide + 1)));
     acknowledgeButton.addEventListener('click', () => {
         localStorage.setItem(dismissalKey, String(Date.now() + 15 * 60 * 1000));
         dialog.close();
     });
-    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    dialog.addEventListener('close', () => {
+        if (closeImageTimer) clearInterval(closeImageTimer);
+        dialog.remove();
+    }, { once: true });
     document.body.append(dialog);
+    showSlide(0);
     dialog.showModal();
 }
 
